@@ -1,5 +1,7 @@
 # Invoice Watchdog (v2 — SaaS-Ready Edition)
 
+[![CI](https://github.com/GhosTHunTer2965/invoice-watchdog/actions/workflows/ci.yml/badge.svg)](https://github.com/GhosTHunTer2965/invoice-watchdog/actions/workflows/ci.yml)
+
 An AI agent that audits freelancer & small digital agency invoices and vendor contracts to catch **billing leaks before money leaves the bank** — duplicate charges, silent SaaS price hikes, contractor rate overages, missing POs, GST/VAT mismatches, overdue bills, and upcoming auto-renewal deadlines.
 
 It drafts polite, factual dispute/non-renewal emails for **human approval** (it never sends emails automatically).
@@ -39,6 +41,12 @@ npm run eval
    - `WEBHOOK_URL` — enables live Slack/Discord alerts (`npm run notify` or from the **Integrations** tab).
    - `GMAIL_ACCESS_TOKEN` — enables `npm run gmail-sync` or **Sync Gmail Now** in the dashboard.
    - `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` — run [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor, then click **Sync to Supabase** in the dashboard.
+
+## Deploying live (Render / Railway / Docker)
+Setting `DASHBOARD_PASSWORD` automatically enables an **HMAC-SHA256 signed `HttpOnly` session cookie login gate** protecting all `/api/*` endpoints:
+- **Render:** Connect this repo on Render — [`render.yaml`](render.yaml) auto-generates `DASHBOARD_PASSWORD` and `AUTH_SECRET` and binds `0.0.0.0`.
+- **Docker:** `docker build -t invoice-watchdog . && docker run -p 4173:4173 -e DASHBOARD_PASSWORD=yourpass invoice-watchdog`
+- **CI:** Every push to `main` runs `npm run eval`, `npm run dry-run`, and dashboard JS validation via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Spinning out into its own GitHub repository
 To showcase Invoice Watchdog as a standalone portfolio project or SaaS repo (separate from SahiRaah), copy `invoice-watchdog/` to its own folder and initialize Git:

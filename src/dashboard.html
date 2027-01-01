@@ -311,6 +311,25 @@
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
       .muted { color: var(--muted); }
       .footer-note { margin-top: 22px; text-align: center; font-size: 11.5px; color: var(--muted); }
+
+      .auth-gate {
+        position: fixed; inset: 0; z-index: 70;
+        display: none; place-items: center; padding: 20px;
+        background:
+          radial-gradient(700px 380px at 50% 10%, rgba(99, 102, 241, 0.2), transparent 60%),
+          var(--bg);
+      }
+      .auth-gate.open { display: grid; }
+      .auth-card {
+        width: min(400px, 100%);
+        background: var(--surface); border: 1px solid var(--border-strong);
+        border-radius: 16px; padding: 26px 24px;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+        animation: fade-up .26s var(--ease);
+      }
+      .auth-card h2 { margin: 10px 0 4px; font-size: 19px; }
+      .auth-card p { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
+      .auth-err { color: #fca5a5; font-size: 12.5px; margin-bottom: 10px; min-height: 18px; }
     </style>
   </head>
   <body>
@@ -336,6 +355,7 @@
           <label class="toggle"><input type="checkbox" id="dryRunCheck" checked />Dry-run</label>
           <button class="primary" id="runBtn">Run Audit</button>
           <button class="ghost" id="resetBtn">Reset</button>
+          <button class="ghost small" id="logoutBtn" style="display:none">Sign Out</button>
         </div>
       </div>
     </header>
@@ -388,6 +408,28 @@
 
     <div class="toast-stack" id="toastStack"></div>
 
+    <div class="auth-gate" id="authGate">
+      <form class="auth-card" id="authForm">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <h2>Sign in to Invoice Watchdog</h2>
+        <p>Enter your dashboard credentials to access invoices, vendor contracts, and audit drafts.</p>
+        <div class="draft-field">
+          <label for="authUser">Username</label>
+          <input type="text" id="authUser" value="admin" autocomplete="username" required />
+        </div>
+        <div class="draft-field">
+          <label for="authPass">Password</label>
+          <input type="password" id="authPass" autocomplete="current-password" required style="background:rgba(24,32,50,.85);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:8px 11px;font-size:13px;" />
+        </div>
+        <div class="auth-err" id="authErr"></div>
+        <button type="submit" class="primary" id="authSubmitBtn" style="width:100%">Sign In</button>
+      </form>
+    </div>
+
     <script>
       const SEVERITY_RANK = { critical: 0, high: 1, medium: 2, low: 3 };
       let state = null;
@@ -429,6 +471,10 @@
       async function api(path, opts = {}) {
         const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
         const data = await res.json();
+        if (res.status === 401 && data.authRequired) {
+          document.getElementById("authGate").classList.add("open");
+          throw new Error("Please sign in to continue.");
+        }
         if (!res.ok) throw new Error(data.error || "Request failed");
         return data;
       }
@@ -452,6 +498,8 @@
       }
 
       function renderHeaderAndBanners() {
+        const logoutBtn = document.getElementById("logoutBtn");
+        if (logoutBtn) logoutBtn.style.display = state.authEnabled ? "inline-flex" : "none";
         const dot = document.getElementById("statusDot");
         dot.className = "status-dot" + (state.hasGeminiKey ? "" : " mock");
         document.getElementById("agencySubtitle").textContent =
@@ -1205,7 +1253,44 @@
         } catch (err) { showToast(err.message, "err"); }
       });
 
-      loadState().catch((err) => showToast(err.message, "err"));
+      document.getElementById("authForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("authErr");
+        const btn = document.getElementById("authSubmitBtn");
+        errEl.textContent = "";
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+        try {
+          await api("/api/auth/login", {
+            method: "POST",
+            body: JSON.stringify({
+              username: document.getElementById("authUser").value,
+              password: document.getElementById("authPass").value,
+            }),
+          });
+          document.getElementById("authPass").value = "";
+          document.getElementById("authGate").classList.remove("open");
+          await loadState();
+          showToast("Signed in.");
+        } catch (err) {
+          errEl.textContent = err.message;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Sign In";
+        }
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        await api("/api/auth/logout", { method: "POST" });
+        document.getElementById("authGate").classList.add("open");
+        showToast("Signed out.");
+      });
+
+      loadState().catch((err) => {
+        if (!document.getElementById("authGate").classList.contains("open")) {
+          showToast(err.message, "err");
+        }
+      });
     </script>
   </body>
 </html>

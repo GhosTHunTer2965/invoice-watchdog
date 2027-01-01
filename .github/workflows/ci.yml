@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  eval-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run 20-case evaluation benchmark
+        run: npm run eval
+
+      - name: Run CLI dry-run audit
+        run: npm run dry-run
+
+      - name: Validate dashboard embedded JavaScript
+        run: |
+          node -e "const fs = require('fs'); const html = fs.readFileSync('src/dashboard.html','utf8'); const m = html.match(/<script>([\s\S]*)<\/script>/); if(!m) throw new Error('Missing script'); new Function(m[1]); console.log('Dashboard JS valid');"

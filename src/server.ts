@@ -1,3 +1,4 @@
+import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
@@ -63,7 +64,76 @@ const RESULT_PATH = join(OUT_DIR, "audit-result.json");
 const REVIEWS_PATH = join(OUT_DIR, "approvals.json");
 const DASHBOARD_HTML_PATH = resolve(ROOT_DIR, "src/dashboard.html");
 const PORT = Number(process.env.PORT || 4173);
-const HOST = "127.0.0.1";
+const HOST = process.env.HOST || (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
+
+const DASHBOARD_PASSWORD = process.env.DASHBOARD_PASSWORD || "";
+const DASHBOARD_USER = process.env.DASHBOARD_USER || "admin";
+const AUTH_ENABLED = DASHBOARD_PASSWORD.length > 0;
+const AUTH_SECRET = process.env.AUTH_SECRET || randomBytes(32).toString("hex");
+const SESSION_COOKIE = "iw_session";
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function sha256Equal(a: string, b: string): boolean {
+  const ha = createHash("sha256").update(a).digest();
+  const hb = createHash("sha256").update(b).digest();
+  return timingSafeEqual(ha, hb);
+}
+
+function signSessionToken(username: string): string {
+  const exp = Date.now() + SESSION_TTL_MS;
+  const payload = Buffer.from(JSON.stringify({ u: username, exp })).toString("base64url");
+  const sig = createHmac("sha256", AUTH_SECRET).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+function verifySessionToken(token: string | undefined): boolean {
+  if (!token) return false;
+  const dot = token.indexOf(".");
+  if (dot <= 0) return false;
+  const payload = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  const expected = createHmac("sha256", AUTH_SECRET).update(payload).digest("base64url");
+  if (!sha256Equal(sig, expected)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { exp?: number };
+    return typeof parsed.exp === "number" && parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function parseCookies(req: IncomingMessage): Record<string, string> {
+  const raw = req.headers.cookie;
+  if (!raw) return {};
+  const out: Record<string, string> = {};
+  for (const part of raw.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq > 0) {
+      out[part.slice(0, eq).trim()] = decodeURIComponent(part.slice(eq + 1).trim());
+    }
+  }
+  return out;
+}
+
+function isAuthenticated(req: IncomingMessage): boolean {
+  if (!AUTH_ENABLED) return true;
+  const cookies = parseCookies(req);
+  return verifySessionToken(cookies[SESSION_COOKIE]);
+}
+
+function buildCookieHeader(req: IncomingMessage, value: string, maxAgeSeconds: number): string {
+  const isHttps =
+    process.env.NODE_ENV === "production" ||
+    String(req.headers["x-forwarded-proto"] || "").includes("https");
+  return [
+    `${SESSION_COOKIE}=${encodeURIComponent(value)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${maxAgeSeconds}`,
+    ...(isHttps ? ["Secure"] : []),
+  ].join("; ");
+}
 
 function loadReviews(): ReviewState {
   if (!existsSync(REVIEWS_PATH)) return { findings: {}, drafts: {} };
@@ -201,6 +271,7 @@ function buildState() {
 
   return {
     agencyName: process.env.AGENCY_NAME || memory.agencyName,
+    authEnabled: AUTH_ENABLED,
     hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
     geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
     integrations: {
@@ -272,7 +343,45 @@ const server = createServer(async (req, res) => {
     }
 
     if (method === "GET" && pathname === "/api/health") {
-      sendJson(res, 200, { ok: true });
+      sendJson(res, 200, { ok: true, authEnabled: AUTH_ENABLED });
+      return;
+    }
+
+    if (method === "POST" && pathname === "/api/auth/login") {
+      if (!AUTH_ENABLED) {
+        sendJson(res, 200, { ok: true, authEnabled: false });
+        return;
+      }
+      const body = await readJsonBody(req);
+      const user = String(body.username ?? DASHBOARD_USER).trim();
+      const pass = String(body.password ?? "");
+      if (!sha256Equal(user, DASHBOARD_USER) || !sha256Equal(pass, DASHBOARD_PASSWORD)) {
+        sendJson(res, 401, { error: "Invalid username or password." });
+        return;
+      }
+      const token = signSessionToken(user);
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Set-Cookie": buildCookieHeader(req, token, Math.floor(SESSION_TTL_MS / 1000)),
+        "Cache-Control": "no-store",
+      });
+      res.end(JSON.stringify({ ok: true }));
+      return;
+    }
+
+    if (method === "POST" && pathname === "/api/auth/logout") {
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Set-Cookie": buildCookieHeader(req, "", 0),
+        "Cache-Control": "no-store",
+      });
+      res.end(JSON.stringify({ ok: true }));
+      return;
+    }
+
+    // Protect all remaining /api/* endpoints when DASHBOARD_PASSWORD is set
+    if (pathname.startsWith("/api/") && !isAuthenticated(req)) {
+      sendJson(res, 401, { error: "Authentication required.", authRequired: true });
       return;
     }
 
@@ -645,6 +754,7 @@ server.listen(PORT, HOST, () => {
   console.log("  INVOICE WATCHDOG — APPROVAL DASHBOARD (v2)");
   console.log("================================================");
   console.log(`URL:          http://${HOST}:${PORT}`);
+  console.log(`Auth gate:    ${AUTH_ENABLED ? `enabled (user: ${DASHBOARD_USER})` : "disabled (local mode — set DASHBOARD_PASSWORD to enable)"}`);
   console.log(`Docs folder:  ${DOCS_DIR}`);
   console.log(`Gemini key:   ${process.env.GEMINI_API_KEY ? "configured" : "not set (mock mode)"}`);
   console.log(`Webhook:      ${process.env.WEBHOOK_URL ? "configured" : "preview mode"}`);
