@@ -147,6 +147,11 @@ function parseCookies(req: IncomingMessage): Record<string, string> {
 
 function isAuthenticated(req: IncomingMessage): boolean {
   if (!AUTH_ENABLED) return true;
+  const authHeader = req.headers.authorization;
+  if (authHeader && /^Bearer\s+/i.test(authHeader)) {
+    const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
+    if (verifySessionToken(bearerToken)) return true;
+  }
   const cookies = parseCookies(req);
   return verifySessionToken(cookies[SESSION_COOKIE]);
 }
@@ -396,7 +401,7 @@ export default async function handleRequest(req: IncomingMessage, res: ServerRes
         "Set-Cookie": buildCookieHeader(req, token, Math.floor(SESSION_TTL_MS / 1000)),
         "Cache-Control": "no-store",
       });
-      res.end(JSON.stringify({ ok: true }));
+      res.end(JSON.stringify({ ok: true, token }));
       return;
     }
 
@@ -406,7 +411,7 @@ export default async function handleRequest(req: IncomingMessage, res: ServerRes
         "Set-Cookie": buildCookieHeader(req, "", 0),
         "Cache-Control": "no-store",
       });
-      res.end(JSON.stringify({ ok: true }));
+      res.end(JSON.stringify({ ok: true, token }));
       return;
     }
 
