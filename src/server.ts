@@ -53,7 +53,9 @@ function loadDotEnv(envPath: string): void {
   }
 }
 
-const ROOT_DIR = process.cwd();
+const ROOT_DIR = existsSync(resolve(process.cwd(), "src/dashboard.html"))
+  ? process.cwd()
+  : resolve(import.meta.dirname, "..");
 loadDotEnv(resolve(ROOT_DIR, ".env"));
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
@@ -352,7 +354,7 @@ function sanitizeUploadFilename(raw: string): string {
   return base || `upload-${Date.now()}.txt`;
 }
 
-export async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+export default async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
   ensureRuntimeDirs();
   const method = req.method ?? "GET";
   const urlObj = new URL(req.url ?? "/", `http://${HOST}:${PORT}`);
