@@ -95,7 +95,11 @@ const HOST = process.env.HOST || (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
 const DASHBOARD_PASSWORD = process.env.DASHBOARD_PASSWORD || "";
 const DASHBOARD_USER = process.env.DASHBOARD_USER || "admin";
 const AUTH_ENABLED = DASHBOARD_PASSWORD.length > 0;
-const AUTH_SECRET = process.env.AUTH_SECRET || randomBytes(32).toString("hex");
+const AUTH_SECRET =
+  process.env.AUTH_SECRET ||
+  (AUTH_ENABLED
+    ? createHash("sha256").update(`iw-session-v1:${DASHBOARD_USER}:${DASHBOARD_PASSWORD}`).digest("hex")
+    : randomBytes(32).toString("hex"));
 const SESSION_COOKIE = "iw_session";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
