@@ -367,7 +367,10 @@ export default async function handleRequest(req: IncomingMessage, res: ServerRes
   ensureRuntimeDirs();
   const method = req.method ?? "GET";
   const urlObj = new URL(req.url ?? "/", `http://${HOST}:${PORT}`);
-  const pathname = urlObj.pathname;
+  const rewrittenPath = urlObj.searchParams.get("__path");
+  const pathname = rewrittenPath
+    ? (rewrittenPath.startsWith("/") ? rewrittenPath.replace(/\/+/g, "/") : `/${rewrittenPath}`)
+    : urlObj.pathname;
 
   try {
     // Serve dashboard UI
@@ -401,7 +404,7 @@ export default async function handleRequest(req: IncomingMessage, res: ServerRes
         "Set-Cookie": buildCookieHeader(req, token, Math.floor(SESSION_TTL_MS / 1000)),
         "Cache-Control": "no-store",
       });
-      res.end(JSON.stringify({ ok: true, token }));
+      res.end(JSON.stringify({ ok: true }));
       return;
     }
 
@@ -411,7 +414,7 @@ export default async function handleRequest(req: IncomingMessage, res: ServerRes
         "Set-Cookie": buildCookieHeader(req, "", 0),
         "Cache-Control": "no-store",
       });
-      res.end(JSON.stringify({ ok: true, token }));
+      res.end(JSON.stringify({ ok: true }));
       return;
     }
 
