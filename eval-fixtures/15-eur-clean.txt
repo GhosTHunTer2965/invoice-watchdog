@@ -1,0 +1,11 @@
+Type: invoice
+Vendor: PixelCraft EU
+Vendor Email: accounts@pixelcraft.example
+Document Number: PCEU-2026-12
+Currency: EUR
+Amount: 500.00
+Issue Date: 2026-12-15
+Due Date: 2027-01-15
+Billing Period: 2026-12
+Line Items:
+- UI Retainer | qty=1 | unit=month | unitPrice=500.00 | total=500.00

@@ -1,0 +1,11 @@
+Type: invoice
+Vendor: Liam Dev Studio
+Vendor Email: liam@liamdev.example
+Document Number: LDS-2026-12
+Currency: USD
+Amount: 1800.00
+Issue Date: 2026-12-14
+Due Date: 2027-01-14
+Hourly Rate: 90.00
+Line Items:
+- Backend Sprint (missing PO suppressed by vendor rule) | qty=20 | unit=hour | unitPrice=90.00 | total=1800.00

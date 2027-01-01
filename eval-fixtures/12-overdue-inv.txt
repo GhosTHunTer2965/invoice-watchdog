@@ -1,0 +1,11 @@
+Type: invoice
+Vendor: Cloudflare
+Vendor Email: billing@cloudflare.example
+Document Number: CF-2026-991
+Currency: USD
+Amount: 25.00
+Issue Date: 2026-11-10
+Due Date: 2026-12-10
+Billing Period: 2026-11
+Line Items:
+- Pro Domain Plan | qty=1 | unit=month | unitPrice=25.00 | total=25.00

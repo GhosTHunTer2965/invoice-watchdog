@@ -1,0 +1,138 @@
+{
+  "agencyName": "Northstar Digital Studio",
+  "contracts": [
+    {
+      "vendor": "Figma",
+      "vendorEmail": "billing@figma.example",
+      "category": "saas",
+      "agreedMonthlyAmount": 180,
+      "requiresPo": false,
+      "autoRenew": true,
+      "noticeDays": 15,
+      "currency": "USD"
+    },
+    {
+      "vendor": "Vercel",
+      "vendorEmail": "invoices@vercel.example",
+      "category": "cloud",
+      "agreedMonthlyAmount": 140,
+      "requiresPo": false,
+      "autoRenew": true,
+      "currency": "USD"
+    },
+    {
+      "vendor": "Slack",
+      "vendorEmail": "renewals@slack.example",
+      "category": "saas",
+      "agreedAnnualAmount": 1800,
+      "requiresPo": false,
+      "autoRenew": true,
+      "noticeDays": 30,
+      "renewalDate": "2027-01-25",
+      "currency": "USD"
+    },
+    {
+      "vendor": "Maya Lin Design",
+      "vendorEmail": "maya@mayalindesign.example",
+      "category": "contractor",
+      "agreedHourlyRate": 80,
+      "requiresPo": true,
+      "autoRenew": false,
+      "currency": "USD"
+    },
+    {
+      "vendor": "Linear",
+      "vendorEmail": "billing@linear.example",
+      "category": "saas",
+      "agreedMonthlyAmount": 96,
+      "requiresPo": false,
+      "autoRenew": true,
+      "currency": "USD"
+    },
+    {
+      "vendor": "Zoho India",
+      "vendorEmail": "billing@zoho.example",
+      "category": "saas",
+      "agreedMonthlyAmount": 11800,
+      "requiresPo": false,
+      "requiresTaxId": true,
+      "expectedTaxRatePct": 18,
+      "autoRenew": true,
+      "currency": "INR"
+    },
+    {
+      "vendor": "PixelCraft EU",
+      "vendorEmail": "accounts@pixelcraft.example",
+      "category": "retainer",
+      "agreedMonthlyAmount": 500,
+      "requiresPo": false,
+      "autoRenew": false,
+      "currency": "EUR"
+    },
+    {
+      "vendor": "CloudScale UK",
+      "vendorEmail": "billing@cloudscale.example",
+      "category": "cloud",
+      "agreedMonthlyAmount": 200,
+      "requiresPo": false,
+      "autoRenew": false,
+      "currency": "GBP"
+    },
+    {
+      "vendor": "Liam Dev Studio",
+      "vendorEmail": "liam@liamdev.example",
+      "category": "contractor",
+      "agreedHourlyRate": 90,
+      "requiresPo": true,
+      "autoRenew": false,
+      "currency": "USD"
+    }
+  ],
+  "invoices": [
+    {
+      "documentNumber": "VCL-2026-1190",
+      "vendor": "Vercel",
+      "amount": 140,
+      "currency": "USD",
+      "issueDate": "2026-12-05",
+      "billingPeriod": "2026-12"
+    },
+    {
+      "documentNumber": "STR-2026-1201",
+      "vendor": "Stripe Atlas",
+      "amount": 99,
+      "currency": "USD",
+      "issueDate": "2026-12-10"
+    },
+    {
+      "documentNumber": "AWS-2026-10",
+      "vendor": "Amazon Web Services",
+      "amount": 325,
+      "currency": "USD",
+      "issueDate": "2026-10-31",
+      "billingPeriod": "2026-10"
+    },
+    {
+      "documentNumber": "AWS-2026-11",
+      "vendor": "Amazon Web Services",
+      "amount": 335,
+      "currency": "USD",
+      "issueDate": "2026-11-30",
+      "billingPeriod": "2026-11"
+    }
+  ],
+  "rules": [
+    {
+      "vendor": "Amazon Web Services",
+      "ignorePriceIncreaseUnderPct": 20,
+      "note": "Allow up to 20% metered traffic variance",
+      "updatedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "vendor": "Liam Dev Studio",
+      "ignoreMissingPo": true,
+      "note": "Retainer sprint exception",
+      "updatedAt": "2026-12-01T00:00:00.000Z"
+    }
+  ]
+}

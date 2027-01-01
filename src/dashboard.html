@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Invoice Watchdog — SaaS Approval Dashboard</title>
+    <style>
+      :root {
+        --bg: #080b12;
+        --bg-elev: #0e131e;
+        --surface: #121826;
+        --surface-2: #182032;
+        --surface-hover: #1e283e;
+        --border: rgba(148, 163, 184, 0.14);
+        --border-strong: rgba(148, 163, 184, 0.25);
+        --text: #eef2f9;
+        --text-soft: #c5cedf;
+        --muted: #8694ae;
+        --accent: #6366f1;
+        --accent-2: #818cf8;
+        --accent-glow: rgba(99, 102, 241, 0.28);
+        --critical: #ef4444;
+        --high: #f97316;
+        --medium: #eab308;
+        --low: #38bdf8;
+        --ok: #10b981;
+        --radius: 14px;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      * { box-sizing: border-box; }
+      html { color-scheme: dark; scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background:
+          radial-gradient(900px 420px at 12% -8%, rgba(99, 102, 241, 0.14), transparent 60%),
+          radial-gradient(700px 380px at 90% -10%, rgba(16, 185, 129, 0.08), transparent 55%),
+          var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 999px; }
+      ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.34); }
+
+      .topbar {
+        position: sticky; top: 0; z-index: 20;
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        background: rgba(8, 11, 18, 0.76);
+        border-bottom: 1px solid var(--border);
+      }
+      .topbar-inner {
+        max-width: 1260px; margin: 0 auto; padding: 14px 22px;
+        display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+      }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brand-mark {
+        width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+        background: linear-gradient(135deg, #6366f1 0%, #4f46e5 55%, #10b981 100%);
+        display: grid; place-items: center;
+        box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+      }
+      .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+      .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+      .status-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--ok); animation: pulse-dot 2.4s infinite; }
+      .status-dot.mock { background: #818cf8; }
+      @keyframes pulse-dot {
+        0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.5); }
+        70% { box-shadow: 0 0 0 6px rgba(129, 140, 248, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); }
+      }
+
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      select, input[type="date"], input[type="text"], input[type="number"], textarea {
+        background: rgba(24, 32, 50, 0.85); color: var(--text);
+        border: 1px solid var(--border); border-radius: 9px;
+        padding: 8px 11px; font-size: 13px; font-family: inherit;
+        transition: border-color .18s var(--ease), box-shadow .18s var(--ease);
+      }
+      select:focus, input:focus, textarea:focus {
+        outline: none; border-color: var(--accent-2); box-shadow: 0 0 0 3px var(--accent-glow);
+      }
+      label.toggle {
+        display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted);
+        padding: 5px 8px; border-radius: 8px; cursor: pointer; user-select: none;
+      }
+      label.toggle:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+      label.toggle input { accent-color: var(--accent); cursor: pointer; }
+
+      button, a.btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+        border-radius: 9px; padding: 8px 13px; font-size: 13px; font-weight: 500;
+        font-family: inherit; cursor: pointer; text-decoration: none;
+        transition: transform .12s var(--ease), background .16s var(--ease), border-color .16s var(--ease);
+      }
+      button:hover:not(:disabled), a.btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+      button:active:not(:disabled), a.btn:active { transform: scale(0.97); }
+      button:disabled { opacity: 0.55; cursor: not-allowed; }
+      button.primary, a.btn.primary {
+        background: linear-gradient(180deg, #6f73ff 0%, #5558e8 100%);
+        border-color: rgba(129, 140, 248, 0.5); color: #fff;
+        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.28);
+      }
+      button.primary:hover:not(:disabled), a.btn.primary:hover {
+        background: linear-gradient(180deg, #7d80ff 0%, #6366f1 100%);
+      }
+      button.approve { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.35); color: #6ee7b7; }
+      button.approve:hover:not(:disabled) { background: rgba(16,185,129,.22); border-color: rgba(16,185,129,.6); }
+      button.approve.active-state { background: rgba(16,185,129,.24); border-color: rgba(16,185,129,.7); }
+      button.dismiss { background: rgba(239,68,68,.08); border-color: rgba(239,68,68,.28); color: #fca5a5; }
+      button.dismiss:hover:not(:disabled) { background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.5); }
+      button.ghost, a.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+      button.ghost:hover:not(:disabled), a.btn.ghost:hover { background: rgba(255,255,255,.06); color: var(--text); }
+      button.small, a.btn.small { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+
+      .spinner { width: 13px; height: 13px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+      .container { max-width: 1260px; margin: 0 auto; padding: 22px 22px 72px; }
+
+      .banner {
+        display: flex; align-items: center; gap: 10px;
+        background: rgba(234,179,8,.08); border: 1px solid rgba(234,179,8,.28);
+        color: #fde68a; border-radius: 12px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 14px;
+      }
+      .banner.info { background: rgba(99,102,241,.09); border-color: rgba(129,140,248,.26); color: #c7d2fe; }
+      .banner code { background: rgba(0,0,0,.28); padding: 1px 6px; border-radius: 5px; font-size: 11.5px; }
+      .banner .close-x { margin-left: auto; padding: 2px 6px; background: transparent; border: none; color: inherit; opacity: .7; }
+
+      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+      .kpi {
+        background: linear-gradient(180deg, rgba(24,32,50,.65) 0%, rgba(18,24,38,.9) 100%);
+        border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px;
+        transition: border-color .2s var(--ease), transform .2s var(--ease);
+      }
+      .kpi:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+      .kpi-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; font-weight: 500; }
+      .kpi-val { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+      .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+      .progress-track { height: 5px; border-radius: 999px; background: rgba(148,163,184,.14); margin-top: 10px; overflow: hidden; }
+      .progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--ok)); transition: width .55s var(--ease); }
+
+      .tabs-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+      .tabs {
+        display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px;
+        background: var(--bg-elev); border: 1px solid var(--border); border-radius: 11px;
+      }
+      .tab {
+        padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 500;
+        background: transparent; border: none; color: var(--muted); display: inline-flex; align-items: center; gap: 6px;
+      }
+      .tab:hover:not(:disabled) { color: var(--text); background: rgba(255,255,255,.04); }
+      .tab.active { background: var(--surface-2); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+      .tab-count { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: rgba(148,163,184,.15); color: var(--text-soft); font-variant-numeric: tabular-nums; }
+      .tab.active .tab-count { background: rgba(99,102,241,.28); color: #e0e7ff; }
+
+      .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+      .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip { padding: 5px 11px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,.03); border: 1px solid var(--border); color: var(--muted); }
+      .chip.active { background: rgba(99,102,241,.18); border-color: rgba(129,140,248,.55); color: #e0e7ff; }
+      .search-input { min-width: 220px; padding: 6px 11px; font-size: 12.5px; }
+
+      .pill {
+        display: inline-flex; align-items: center; gap: 5px;
+        font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
+        padding: 3px 8px; border-radius: 999px; border: 1px solid transparent;
+      }
+      .pill.critical { background: rgba(239,68,68,.14); color: #fca5a5; border-color: rgba(239,68,68,.38); }
+      .pill.high { background: rgba(249,115,22,.14); color: #fdba74; border-color: rgba(249,115,22,.36); }
+      .pill.medium { background: rgba(234,179,8,.12); color: #fde047; border-color: rgba(234,179,8,.32); }
+      .pill.low { background: rgba(56,189,248,.12); color: #7dd3fc; border-color: rgba(56,189,248,.32); }
+      .pill.ok { background: rgba(16,185,129,.14); color: #6ee7b7; border-color: rgba(16,185,129,.38); }
+      .pill.muted { background: rgba(148,163,184,.1); color: var(--muted); border-color: var(--border); }
+
+      .panel { animation: fade-up .26s var(--ease); }
+
+      .card {
+        background: linear-gradient(180deg, rgba(20,27,42,.92) 0%, rgba(16,22,34,.96) 100%);
+        border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px;
+        transition: border-color .22s var(--ease), opacity .22s var(--ease);
+      }
+      .card:hover { border-color: var(--border-strong); }
+      .card.sev-critical { border-left: 3px solid var(--critical); }
+      .card.sev-high { border-left: 3px solid var(--high); }
+      .card.sev-medium { border-left: 3px solid var(--medium); }
+      .card.sev-low { border-left: 3px solid var(--low); }
+      .card.approved { border-color: rgba(16,185,129,.42); border-left: 3px solid var(--ok); }
+      .card.dismissed { opacity: .55; filter: saturate(.6); }
+      .card.dismissed:hover { opacity: .88; filter: saturate(1); }
+
+      .card-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; }
+      .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .card h3 { margin: 8px 0 4px; font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; }
+      .meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .impact-box { text-align: right; }
+      .impact { font-size: 22px; font-weight: 700; color: #fda4af; font-variant-numeric: tabular-nums; }
+      .impact.zero { color: var(--low); font-size: 15px; }
+      .impact.approved-amt { color: #6ee7b7; }
+      .impact-label { font-size: 11px; color: var(--muted); }
+
+      .detail-box {
+        background: rgba(8,11,18,.55); border: 1px solid var(--border);
+        border-radius: 10px; padding: 12px 14px; margin-top: 12px; font-size: 13px; color: var(--text-soft);
+      }
+      .detail-row + .detail-row { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(148,163,184,.12); }
+      .detail-row strong { color: var(--text); }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+      .actions .spacer { flex: 1; }
+
+      /* Charts */
+      .bar-row { display: grid; grid-template-columns: 150px 1fr 90px; gap: 12px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+      .bar-track { height: 10px; border-radius: 999px; background: rgba(148,163,184,.12); overflow: hidden; }
+      .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #38bdf8); transition: width .6s var(--ease); }
+      .col-chart { display: flex; align-items: flex-end; gap: 16px; height: 170px; padding-top: 20px; border-bottom: 1px solid var(--border); }
+      .col-item { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 6px; }
+      .col-bar { width: 100%; max-width: 54px; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #818cf8, #4f46e5); transition: height .6s var(--ease); min-height: 8px; }
+      .col-val { font-size: 11px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+      .col-lbl { font-size: 11.5px; color: var(--muted); padding: 6px 0 0; }
+
+      /* Renewal timeline */
+      .timeline-item {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: rgba(8,11,18,.45); margin-bottom: 8px;
+      }
+
+      /* Integration grid */
+      .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+      .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+
+      /* Slide-over drawer & Preview modal */
+      .backdrop {
+        position: fixed; inset: 0; z-index: 40;
+        background: rgba(4,6,12,.7); backdrop-filter: blur(5px);
+        opacity: 0; pointer-events: none; transition: opacity .22s var(--ease);
+      }
+      .backdrop.open { opacity: 1; pointer-events: auto; }
+      .drawer {
+        position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: min(560px, 95vw);
+        background: #0f1522; border-left: 1px solid var(--border-strong);
+        box-shadow: -20px 0 60px rgba(0,0,0,.55); display: flex; flex-direction: column;
+        transform: translateX(100%); transition: transform .3s var(--ease);
+      }
+      .drawer.open { transform: translateX(0); }
+      .modal {
+        position: fixed; inset: 4vh 3vw; z-index: 42;
+        background: #0f1522; border: 1px solid var(--border-strong); border-radius: 16px;
+        box-shadow: 0 30px 90px rgba(0,0,0,.65); display: flex; flex-direction: column;
+        opacity: 0; transform: scale(0.97); pointer-events: none;
+        transition: opacity .22s var(--ease), transform .24s var(--ease);
+      }
+      .modal.open { opacity: 1; transform: scale(1); pointer-events: auto; }
+      .modal-header, .drawer-header {
+        padding: 16px 20px; border-bottom: 1px solid var(--border);
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      }
+      .modal-header h2, .drawer-header h2 { margin: 2px 0 0; font-size: 16px; }
+      .drawer-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+      .drawer-footer {
+        padding: 14px 20px; border-top: 1px solid var(--border); background: rgba(8,11,18,.5);
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      }
+      .preview-split {
+        display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 0; flex: 1; min-height: 0;
+      }
+      .preview-pane { border-right: 1px solid var(--border); background: #080b12; overflow: auto; display: flex; flex-direction: column; }
+      .preview-pane iframe { width: 100%; flex: 1; border: none; min-height: 400px; background: #fff; }
+      .preview-pane img { max-width: 100%; margin: auto; padding: 16px; }
+      .preview-pane pre { margin: 0; padding: 18px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: var(--text-soft); }
+      .preview-meta { padding: 18px; overflow-y: auto; }
+      @media (max-width: 820px) { .preview-split { grid-template-columns: 1fr; } .preview-pane { border-right: none; border-bottom: 1px solid var(--border); max-height: 45vh; } }
+
+      .draft-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+      .draft-field label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+      .draft-field textarea { min-height: 220px; resize: vertical; line-height: 1.55; }
+
+      .dropzone {
+        border: 1.5px dashed rgba(129,140,248,.38);
+        background: linear-gradient(180deg, rgba(99,102,241,.07) 0%, rgba(99,102,241,.02) 100%);
+        border-radius: var(--radius); padding: 22px 20px; text-align: center; cursor: pointer; margin-bottom: 16px;
+        transition: border-color .2s var(--ease), background .2s var(--ease);
+      }
+      .dropzone:hover { border-color: var(--accent-2); background: rgba(99,102,241,.1); }
+      .dropzone.dragover { border-color: var(--ok); background: rgba(16,185,129,.12); }
+
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+      tr:last-child td { border-bottom: none; }
+      th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+
+      .collapsible { overflow: hidden; max-height: 0; opacity: 0; transition: max-height .32s var(--ease), opacity .25s var(--ease), margin-top .25s var(--ease); }
+      .collapsible.open { max-height: 520px; opacity: 1; margin-top: 14px; }
+      .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+
+      .toast-stack { position: fixed; bottom: 22px; right: 22px; z-index: 60; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+      .toast {
+        pointer-events: auto; background: rgba(20,27,42,.96); backdrop-filter: blur(12px);
+        border: 1px solid var(--border-strong); color: var(--text); padding: 10px 14px;
+        border-radius: 10px; font-size: 13px; box-shadow: 0 12px 32px rgba(0,0,0,.45); animation: fade-up .24s var(--ease);
+      }
+      .toast.ok { border-color: rgba(16,185,129,.45); }
+      .toast.err { border-color: rgba(239,68,68,.55); color: #fecaca; }
+
+      .empty { text-align: center; color: var(--muted); padding: 40px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+      .muted { color: var(--muted); }
+      .footer-note { margin-top: 22px; text-align: center; font-size: 11.5px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" />
+            </svg>
+          </div>
+          <div>
+            <h1>Invoice Watchdog</h1>
+            <p><span class="status-dot mock" id="statusDot"></span><span id="agencySubtitle">Loading...</span></p>
+          </div>
+        </div>
+        <div class="controls">
+          <select id="modeSelect" title="Agent mode">
+            <option value="mock">Mock Mode (Instant)</option>
+            <option value="gemini">Gemini Multimodal (PDF/Img)</option>
+          </select>
+          <input type="date" id="asOfInput" value="2026-12-20" />
+          <label class="toggle"><input type="checkbox" id="dryRunCheck" checked />Dry-run</label>
+          <button class="primary" id="runBtn">Run Audit</button>
+          <button class="ghost" id="resetBtn">Reset</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <div id="banners"></div>
+      <section class="kpis" id="kpiBar"></section>
+      <div class="tabs-bar">
+        <nav class="tabs" role="tablist" id="tabsNav"></nav>
+        <div class="controls">
+          <a class="btn small" href="/api/export/csv?kind=findings">Export Findings CSV</a>
+          <a class="btn small" href="/api/export/csv?kind=invoices">Export Invoices CSV</a>
+        </div>
+      </div>
+      <main id="tabContent"></main>
+      <div class="footer-note">
+        Human-in-the-loop safety enabled · Emails never auto-send · Press <span class="mono">Esc</span> to close overlays
+      </div>
+    </div>
+
+    <!-- Slide-over Email Draft Drawer -->
+    <div class="backdrop" id="backdrop"></div>
+    <aside class="drawer" id="draftDrawer" aria-label="Email Draft Editor">
+      <div class="drawer-header">
+        <div>
+          <div id="drawerBadge"></div>
+          <h2 id="drawerTitle">Email Draft</h2>
+          <div class="meta" id="drawerMeta"></div>
+        </div>
+        <button class="ghost small" id="drawerCloseBtn">✕</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+      <div class="drawer-footer" id="drawerFooter"></div>
+    </aside>
+
+    <!-- Side-by-side Document Preview Modal -->
+    <section class="modal" id="previewModal" aria-label="Document Preview">
+      <div class="modal-header">
+        <div>
+          <div class="badges"><span class="pill muted">Side-by-Side Preview</span><span id="previewTypeBadge"></span></div>
+          <h2 id="previewTitle">Document</h2>
+        </div>
+        <button class="ghost small" id="previewCloseBtn">✕</button>
+      </div>
+      <div class="preview-split">
+        <div class="preview-pane" id="previewPane"></div>
+        <div class="preview-meta" id="previewMeta"></div>
+      </div>
+    </section>
+
+    <div class="toast-stack" id="toastStack"></div>
+
+    <script>
+      const SEVERITY_RANK = { critical: 0, high: 1, medium: 2, low: 3 };
+      let state = null;
+      let activeTab = "findings";
+      let findingFilter = "all";
+      let findingQuery = "";
+      let keyBannerDismissed = false;
+      let contractFormOpen = false;
+      let ruleFormOpen = false;
+      let openDraftId = null;
+      let previewFile = null;
+      let webhookPreviewText = "";
+
+      function esc(v) {
+        return String(v ?? "")
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function fmtMoney(n, currency = "USD") {
+        const val = Number(n || 0);
+        try {
+          return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: 2 }).format(val);
+        } catch {
+          return `${currency} ${val.toFixed(2)}`;
+        }
+      }
+      function fmtBytes(n) {
+        if (n < 1024) return n + " B";
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+        return (n / 1024 / 1024).toFixed(2) + " MB";
+      }
+      function showToast(msg, kind = "ok") {
+        const el = document.createElement("div");
+        el.className = `toast ${kind}`;
+        el.textContent = msg;
+        document.getElementById("toastStack").appendChild(el);
+        setTimeout(() => el.remove(), 3000);
+      }
+      async function api(path, opts = {}) {
+        const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Request failed");
+        return data;
+      }
+      function getFindingStatus(id) { return state?.reviews?.findings?.[id]?.status || "pending"; }
+      function getDraftState(d) {
+        const rev = state?.reviews?.drafts?.[d.id];
+        return {
+          status: rev?.status || d.status || "pending_human_approval",
+          to: rev?.to ?? d.to,
+          subject: rev?.subject ?? d.subject,
+          body: rev?.body ?? d.body,
+        };
+      }
+      function findDraftForFinding(fid) {
+        return (state?.audit?.emailDrafts || []).find((d) => (d.relatedFindingIds || []).includes(fid));
+      }
+
+      async function loadState() {
+        state = await api("/api/state");
+        renderAll(true);
+      }
+
+      function renderHeaderAndBanners() {
+        const dot = document.getElementById("statusDot");
+        dot.className = "status-dot" + (state.hasGeminiKey ? "" : " mock");
+        document.getElementById("agencySubtitle").textContent =
+          `${state.agencyName} · ${state.hasGeminiKey ? "Gemini Multimodal ready" : "Mock Mode active"} · v2`;
+
+        const banners = [];
+        if (!state.hasGeminiKey && !keyBannerDismissed) {
+          banners.push(`
+            <div class="banner info">
+              <span><strong>Local demo active.</strong> Add <code>GEMINI_API_KEY</code> in <code>invoice-watchdog/.env</code> for live PDF/image reading, or check the <strong>Integrations</strong> tab for Supabase, Slack &amp; Gmail setup.</span>
+              <button class="close-x small" data-action="dismiss-key-banner">✕</button>
+            </div>
+          `);
+        }
+        const skipped = state.audit?.skippedFiles || [];
+        if (skipped.length > 0) {
+          banners.push(`<div class="banner"><span><strong>${skipped.length} binary file(s) skipped in last run:</strong> ${skipped.map((s) => `<code>${esc(s.filename)}</code>`).join(", ")} — switch to <strong>Gemini Multimodal</strong> mode to extract them.</span></div>`);
+        }
+        document.getElementById("banners").innerHTML = banners.join("");
+      }
+
+      function renderKpis() {
+        const audit = state.audit;
+        const findings = audit?.findings || [];
+        const drafts = audit?.emailDrafts || [];
+        const reviewedCount = findings.filter((f) => getFindingStatus(f.id) !== "pending").length;
+        const totalSavings = state.analytics?.totalSavingsUsd || 0;
+        const recovered = state.analytics?.recoveredSavingsUsd || 0;
+        const approvedDrafts = drafts.filter((d) => getDraftState(d).status === "approved").length;
+        const pct = findings.length ? Math.round((reviewedCount / findings.length) * 100) : 0;
+
+        document.getElementById("kpiBar").innerHTML = `
+          <div class="kpi">
+            <div class="kpi-head"><span>Review Progress</span><span>${pct}%</span></div>
+            <div class="kpi-val">${reviewedCount}<span style="font-size:15px;color:var(--muted);font-weight:500"> / ${findings.length}</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-head"><span>Savings Recovered</span><span class="pill ok" style="padding:1px 7px">ROI</span></div>
+            <div class="kpi-val" style="color:#6ee7b7">${fmtMoney(recovered)}</div>
+            <div class="kpi-sub">of ${fmtMoney(totalSavings)} est. leaks found</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-head"><span>Email Drafts</span><span>Human review</span></div>
+            <div class="kpi-val">${drafts.length}</div>
+            <div class="kpi-sub">${approvedDrafts} approved for manual send</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-head"><span>Upcoming Renewals</span><span>${(state.analytics?.renewals || []).length} tracked</span></div>
+            <div class="kpi-val">${(state.analytics?.renewals || []).filter((r) => r.daysUntilCancelBy <= 21).length}<span style="font-size:14px;color:var(--muted);font-weight:500"> urgent</span></div>
+            <div class="kpi-sub">${state.inboxFiles.length} inbox docs · ${state.memory.rules.length} vendor rule(s)</div>
+          </div>
+        `;
+      }
+
+      function renderTabs() {
+        const findings = state.audit?.findings || [];
+        const pending = findings.filter((f) => getFindingStatus(f.id) === "pending").length;
+        const tabs = [
+          { id: "findings", label: "Findings", count: pending > 0 ? `${pending} left` : String(findings.length) },
+          { id: "analytics", label: "Analytics & Renewals", count: String((state.analytics?.renewals || []).length) },
+          { id: "drafts", label: "Email Drafts", count: String((state.audit?.emailDrafts || []).length) },
+          { id: "inbox", label: "Inbox & Rules", count: String(state.inboxFiles.length) },
+          { id: "integrations", label: "Integrations", count: "5" },
+          { id: "trace", label: "Tool Trace", count: String((state.audit?.toolTrace || []).length) },
+        ];
+        document.getElementById("tabsNav").innerHTML = tabs.map((t) => `
+          <button class="tab ${activeTab === t.id ? "active" : ""}" role="tab" data-tab="${t.id}">
+            <span>${t.label}</span><span class="tab-count">${esc(t.count)}</span>
+          </button>
+        `).join("");
+      }
+
+      function renderFindingsHtml() {
+        const all = [...(state.audit?.findings || [])].sort(
+          (a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9),
+        );
+        if (!all.length) return `<div class="empty">No findings yet. Upload invoices in <strong>Inbox &amp; Rules</strong> and click <strong>Run Audit</strong>.</div>`;
+
+        const q = findingQuery.trim().toLowerCase();
+        const filtered = all.filter((f) => {
+          const st = getFindingStatus(f.id);
+          if (findingFilter === "pending" && st !== "pending") return false;
+          if (findingFilter === "approved" && st !== "approved") return false;
+          if (findingFilter === "dismissed" && st !== "dismissed") return false;
+          if (findingFilter === "urgent" && f.severity !== "critical" && f.severity !== "high") return false;
+          if (q && !`${f.vendor} ${f.title} ${f.documentNumber} ${f.sourceFile} ${f.summary}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        const chips = [
+          { id: "all", label: `All (${all.length})` },
+          { id: "urgent", label: `Urgent (${all.filter((f) => f.severity === "critical" || f.severity === "high").length})` },
+          { id: "pending", label: `Pending (${all.filter((f) => getFindingStatus(f.id) === "pending").length})` },
+          { id: "approved", label: `Approved (${all.filter((f) => getFindingStatus(f.id) === "approved").length})` },
+          { id: "dismissed", label: `Dismissed (${all.filter((f) => getFindingStatus(f.id) === "dismissed").length})` },
+        ];
+
+        const cards = filtered.length ? filtered.map((f) => {
+          const status = getFindingStatus(f.id);
+          const linkedDraft = findDraftForFinding(f.id);
+          const showNative = f.currency && f.currency !== "USD" && f.estimatedImpactNative > 0;
+          return `
+            <article class="card sev-${esc(f.severity)} ${status}">
+              <div class="card-top">
+                <div style="flex:1;min-width:240px">
+                  <div class="badges">
+                    <span class="pill ${esc(f.severity)}">${esc(f.severity)}</span>
+                    <span class="pill ${status === "approved" ? "ok" : "muted"}">${status === "approved" ? "✓ Approved" : status === "dismissed" ? "Dismissed" : "Needs Review"}</span>
+                    ${f.deadlineDate ? `<span class="pill high">Notice by ${esc(f.deadlineDate)}</span>` : ""}
+                    ${f.confidence !== undefined ? `<span class="pill low">${Math.round(f.confidence * 100)}% conf</span>` : ""}
+                  </div>
+                  <h3>${esc(f.title)}</h3>
+                  <div class="meta">
+                    <span><strong>${esc(f.vendor)}</strong></span>
+                    <span class="mono">${esc(f.documentNumber)}</span>
+                    <span class="mono">${esc(f.sourceFile)}</span>
+                  </div>
+                </div>
+                <div class="impact-box">
+                  <div class="impact ${f.estimatedImpactUsd === 0 ? "zero" : status === "approved" ? "approved-amt" : ""}">
+                    ${f.estimatedImpactUsd > 0 ? fmtMoney(f.estimatedImpactUsd, "USD") : "Policy"}
+                  </div>
+                  <div class="impact-label">${showNative ? `${fmtMoney(f.estimatedImpactNative, f.currency)} native` : f.estimatedImpactUsd > 0 ? "est. USD impact" : "compliance"}</div>
+                </div>
+              </div>
+              <div class="detail-box">
+                <div class="detail-row"><strong>Details:</strong> ${esc(f.summary)}</div>
+                <div class="detail-row"><span class="muted"><strong>Evidence:</strong> ${esc(f.evidence)}</span></div>
+                <div class="detail-row"><strong>Action:</strong> ${esc(f.recommendedAction)}</div>
+              </div>
+              <div class="actions">
+                <button class="approve small ${status === "approved" ? "active-state" : ""}" data-review-finding="${esc(f.id)}" data-status="approved">${status === "approved" ? "✓ Approved" : "Approve"}</button>
+                <button class="dismiss small" data-review-finding="${esc(f.id)}" data-status="dismissed">Dismiss</button>
+                ${status === "dismissed" && f.type === "price_increase" ? `<button class="small" data-ignore-vendor="${esc(f.vendor)}" data-ignore-type="price">Ignore hikes &lt;15%</button>` : ""}
+                ${status !== "pending" ? `<button class="ghost small" data-review-finding="${esc(f.id)}" data-status="pending">Undo</button>` : ""}
+                <span class="spacer"></span>
+                <button class="small" data-preview-file="${esc(f.sourceFile)}">Preview Doc</button>
+                ${linkedDraft ? `<button class="primary small" data-open-draft="${esc(linkedDraft.id)}">Review Draft →</button>` : ""}
+              </div>
+            </article>
+          `;
+        }).join("") : `<div class="empty">No findings match this filter.</div>`;
+
+        return `
+          <div class="filter-bar">
+            <div class="filter-chips">${chips.map((c) => `<button class="chip ${findingFilter === c.id ? "active" : ""}" data-filter="${c.id}">${c.label}</button>`).join("")}</div>
+            <input type="text" class="search-input" id="findingSearch" placeholder="Search vendor, invoice, file..." value="${esc(findingQuery)}" />
+          </div>
+          <div id="findingCardsList">${cards}</div>
+        `;
+      }
+
+      function renderAnalyticsHtml() {
+        const a = state.analytics || { spendByVendor: [], monthlySpend: [], renewals: [], totalSavingsUsd: 0, recoveredSavingsUsd: 0 };
+        const maxVendor = Math.max(1, ...a.spendByVendor.map((v) => v.totalUsd));
+        const maxMonth = Math.max(1, ...a.monthlySpend.map((m) => m.totalUsd));
+
+        const vendorBars = a.spendByVendor.length
+          ? a.spendByVendor.map((v) => `
+              <div class="bar-row">
+                <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.vendor)}</div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, Math.round((v.totalUsd / maxVendor) * 100))}%"></div></div>
+                <div class="mono" style="text-align:right">${fmtMoney(v.totalUsd)}</div>
+              </div>
+            `).join("")
+          : `<div class="muted">No historical invoice data yet.</div>`;
+
+        const monthCols = a.monthlySpend.length
+          ? `<div class="col-chart">${a.monthlySpend.map((m) => `
+              <div class="col-item">
+                <div class="col-val">${fmtMoney(m.totalUsd).replace(".00", "")}</div>
+                <div class="col-bar" style="height:${Math.max(8, Math.round((m.totalUsd / maxMonth) * 115))}px"></div>
+                <div class="col-lbl mono">${esc(m.month)}</div>
+              </div>
+            `).join("")}</div>`
+          : `<div class="muted">No monthly trend data yet.</div>`;
+
+        const renewalItems = a.renewals.length
+          ? a.renewals.map((r) => {
+              const urgency = r.daysUntilCancelBy <= 7 ? "critical" : r.daysUntilCancelBy <= 21 ? "high" : "ok";
+              const label = r.daysUntilCancelBy < 0
+                ? `${Math.abs(r.daysUntilCancelBy)}d past notice window`
+                : `${r.daysUntilCancelBy}d until notice deadline`;
+              return `
+                <div class="timeline-item">
+                  <div>
+                    <div class="badges"><span class="pill ${urgency}">${esc(label)}</span><span class="pill muted">${esc(r.category)}</span></div>
+                    <div style="font-weight:600;margin-top:4px">${esc(r.vendor)}</div>
+                    <div class="meta">Cancel by <strong>${esc(r.cancelByDate)}</strong> · Renews ${esc(r.renewalDate)} (${r.noticeDays}d notice)</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div class="mono" style="font-size:15px;font-weight:700">${fmtMoney(r.estimatedValueUsd)}</div>
+                    <div class="muted" style="font-size:11px">annualized USD</div>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<div class="muted">No auto-renewing contracts with renewal dates tracked yet.</div>`;
+
+        return `
+          <div class="grid-2" style="margin-bottom:16px">
+            <div class="card" style="margin-bottom:0">
+              <h3 style="margin-top:0">Spend by Vendor (USD Normalized)</h3>
+              ${vendorBars}
+            </div>
+            <div class="card" style="margin-bottom:0">
+              <h3 style="margin-top:0">Monthly Spend Trend</h3>
+              ${monthCols}
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-top" style="margin-bottom:10px">
+              <h3 style="margin:0">Auto-Renewal Calendar &amp; Notice Deadlines</h3>
+              <span class="muted" style="font-size:12px">As of ${esc(a.asOfDate)}</span>
+            </div>
+            ${renewalItems}
+          </div>
+        `;
+      }
+
+      function renderDraftsHtml() {
+        const drafts = state.audit?.emailDrafts || [];
+        if (!drafts.length) return `<div class="empty">No email drafts yet.</div>`;
+        return drafts.map((d) => {
+          const cur = getDraftState(d);
+          const mailto = state.mailtoLinks?.[d.id] || "#";
+          return `
+            <article class="card ${cur.status === "approved" ? "approved" : cur.status === "dismissed" ? "dismissed" : ""}">
+              <div class="card-top">
+                <div>
+                  <div class="badges">
+                    <span class="pill ${cur.status === "approved" ? "ok" : cur.status === "dismissed" ? "muted" : "medium"}">${cur.status === "approved" ? "✓ Approved (Manual Send)" : cur.status === "dismissed" ? "Dismissed" : "Pending Approval"}</span>
+                    <span class="pill muted">${esc(d.id)}</span>
+                  </div>
+                  <h3>${esc(d.vendor)} <span class="mono muted">(${esc(d.documentNumber)})</span></h3>
+                  <div class="meta"><span>To: <strong>${esc(cur.to)}</strong></span><span>Subject: ${esc(cur.subject)}</span></div>
+                </div>
+                <div class="actions" style="margin-top:0">
+                  <a class="btn small" href="${esc(mailto)}">Open in Mail →</a>
+                  <button class="small" data-copy-draft="${esc(d.id)}">Copy</button>
+                  <button class="primary small" data-open-draft="${esc(d.id)}">Edit Draft</button>
+                </div>
+              </div>
+              <div class="detail-box mono" style="white-space:pre-wrap;max-height:110px;overflow:hidden">${esc(cur.body)}</div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function renderInboxHtml() {
+        const filesRows = state.inboxFiles.map((f) => `
+          <tr>
+            <td class="mono">${esc(f.filename)}</td>
+            <td><span class="pill ${f.format === "binary" ? "medium" : "ok"}">${f.format === "binary" ? "PDF/IMG" : "TEXT"}</span></td>
+            <td class="muted">${fmtBytes(f.sizeBytes)}</td>
+            <td style="text-align:right;white-space:nowrap">
+              <button class="small" data-preview-file="${esc(f.filename)}">Preview</button>
+              <button class="dismiss small" data-delete-doc="${esc(f.filename)}">Remove</button>
+            </td>
+          </tr>
+        `).join("");
+
+        const contractRows = (state.memory.contracts || []).map((c) => `
+          <tr>
+            <td><strong>${esc(c.vendor)}</strong><div class="meta">${esc(c.vendorEmail)}</div></td>
+            <td><span class="pill muted">${esc(c.category)}</span></td>
+            <td class="mono">${c.agreedMonthlyAmount ? fmtMoney(c.agreedMonthlyAmount, c.currency) + "/mo" : c.agreedAnnualAmount ? fmtMoney(c.agreedAnnualAmount, c.currency) + "/yr" : c.agreedHourlyRate ? fmtMoney(c.agreedHourlyRate, c.currency) + "/hr" : "—"}</td>
+            <td>${c.requiresPo ? `<span class="pill low">PO</span>` : ""}${c.requiresTaxId ? `<span class="pill medium">Tax ID</span>` : ""}${!c.requiresPo && !c.requiresTaxId ? `<span class="muted">—</span>` : ""}</td>
+          </tr>
+        `).join("");
+
+        const ruleRows = (state.memory.rules || []).map((r) => `
+          <tr>
+            <td><strong>${esc(r.vendor)}</strong></td>
+            <td class="muted">${r.ignorePriceIncreaseUnderPct !== undefined ? `Ignore hikes <${r.ignorePriceIncreaseUnderPct}%` : ""} ${r.ignoreMissingPo ? "Ignore missing PO " : ""}${r.ignoreTaxChecks ? "Ignore tax checks" : ""}</td>
+            <td style="text-align:right"><button class="dismiss small" data-delete-rule="${esc(r.vendor)}">Remove</button></td>
+          </tr>
+        `).join("");
+
+        return `
+          <div class="dropzone" id="dropzone">
+            <div style="font-weight:600;font-size:14.5px;margin-bottom:4px">Drop PDF, PNG, JPG, WEBP, or TXT invoices here</div>
+            <div style="font-size:12.5px;color:var(--muted)">Max 15 MB · Click Preview on any file for side-by-side inspection</div>
+            <input type="file" id="fileInput" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.json" style="display:none" />
+          </div>
+          <div class="grid-2" style="margin-bottom:16px">
+            <div class="card" style="margin-bottom:0">
+              <h3 style="margin-top:0">Inbox Files (${state.inboxFiles.length})</h3>
+              <table>
+                <thead><tr><th>File</th><th>Type</th><th>Size</th><th></th></tr></thead>
+                <tbody>${filesRows || `<tr><td colspan="4" class="muted">No files yet.</td></tr>`}</tbody>
+              </table>
+            </div>
+            <div class="card" style="margin-bottom:0">
+              <div class="card-top" style="margin-bottom:8px">
+                <h3 style="margin:0">Vendor Contracts (${state.memory.contracts.length})</h3>
+                <button class="small" data-action="toggle-contract-form">${contractFormOpen ? "Hide Form" : "+ Add Contract"}</button>
+              </div>
+              <table>
+                <thead><tr><th>Vendor</th><th>Type</th><th>Rate</th><th>Checks</th></tr></thead>
+                <tbody>${contractRows || `<tr><td colspan="4" class="muted">No contracts yet.</td></tr>`}</tbody>
+              </table>
+              <div class="collapsible ${contractFormOpen ? "open" : ""}" id="contractFormWrap">
+                <div style="border-top:1px solid var(--border);padding-top:14px">
+                  <div class="form-grid">
+                    <input type="text" id="cVendor" placeholder="Vendor name" />
+                    <input type="text" id="cEmail" placeholder="billing@vendor.com" />
+                    <select id="cCategory"><option value="saas">SaaS</option><option value="contractor">Contractor</option><option value="cloud">Cloud</option><option value="retainer">Retainer</option></select>
+                    <input type="text" id="cCurrency" placeholder="USD / EUR / INR" value="USD" />
+                    <input type="number" id="cMonthly" placeholder="Monthly amt" step="0.01" />
+                    <input type="number" id="cAnnual" placeholder="Annual amt" step="0.01" />
+                    <input type="number" id="cHourly" placeholder="Hourly rate" step="0.01" />
+                    <input type="number" id="cTaxRate" placeholder="Tax % (e.g. 18)" step="0.1" />
+                    <input type="date" id="cRenewal" />
+                    <input type="number" id="cNotice" placeholder="Notice days" />
+                  </div>
+                  <div class="actions">
+                    <label class="toggle"><input type="checkbox" id="cPo" /> Requires PO</label>
+                    <label class="toggle"><input type="checkbox" id="cTaxId" /> Requires Tax ID</label>
+                    <label class="toggle"><input type="checkbox" id="cAutoRenew" checked /> Auto-renew</label>
+                    <span class="spacer"></span>
+                    <button class="primary small" data-action="save-contract">Save Contract</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-top" style="margin-bottom:8px">
+              <div>
+                <h3 style="margin:0">Custom Vendor Rules (${state.memory.rules.length})</h3>
+                <div class="muted" style="font-size:12px">Teach the agent your preferences (e.g., ignore small metered variances for AWS).</div>
+              </div>
+              <button class="small" data-action="toggle-rule-form">${ruleFormOpen ? "Hide Form" : "+ Add Rule"}</button>
+            </div>
+            <table>
+              <thead><tr><th>Vendor</th><th>Rule</th><th></th></tr></thead>
+              <tbody>${ruleRows || `<tr><td colspan="3" class="muted">No custom rules yet. Add one above or click "Ignore hikes" on a dismissed finding.</td></tr>`}</tbody>
+            </table>
+            <div class="collapsible ${ruleFormOpen ? "open" : ""}" id="ruleFormWrap">
+              <div style="border-top:1px solid var(--border);padding-top:14px">
+                <div class="form-grid">
+                  <input type="text" id="rVendor" placeholder="Vendor name (e.g. AWS)" />
+                  <input type="number" id="rPct" placeholder="Ignore hike under %" step="1" />
+                  <input type="text" id="rNote" placeholder="Optional note" />
+                </div>
+                <div class="actions">
+                  <label class="toggle"><input type="checkbox" id="rIgnorePo" /> Ignore missing PO</label>
+                  <label class="toggle"><input type="checkbox" id="rIgnoreTax" /> Ignore tax checks</label>
+                  <span class="spacer"></span>
+                  <button class="primary small" data-action="save-rule">Save Rule</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderIntegrationsHtml() {
+        const i = state.integrations || { gemini: false, webhook: false, gmail: false, supabase: { configured: false } };
+        return `
+          <div class="grid-3">
+            <div class="card">
+              <div class="badges"><span class="pill ${i.gemini ? "ok" : "muted"}">${i.gemini ? "Connected" : "Needs Key"}</span></div>
+              <h3>Gemini Multimodal</h3>
+              <p class="muted" style="font-size:13px">Reads scanned PDFs, PNGs, and JPG receipts natively with zero OCR setup.</p>
+              <div class="mono muted">GEMINI_API_KEY in .env</div>
+            </div>
+            <div class="card">
+              <div class="badges"><span class="pill ${i.webhook ? "ok" : "medium"}">${i.webhook ? "Connected" : "Preview Mode"}</span></div>
+              <h3>Slack / Discord Alerts</h3>
+              <p class="muted" style="font-size:13px">Push daily digests for CRITICAL/HIGH billing leaks and renewal deadlines.</p>
+              <div class="actions"><button class="primary small" data-action="test-webhook">${i.webhook ? "Send Test Alert" : "Preview Digest"}</button></div>
+            </div>
+            <div class="card">
+              <div class="badges"><span class="pill ${i.gmail ? "ok" : "muted"}">${i.gmail ? "Connected" : "Not Set"}</span></div>
+              <h3>Gmail Auto-Ingestion</h3>
+              <p class="muted" style="font-size:13px">Pulls PDF/image invoice attachments automatically using the Gmail REST API.</p>
+              <div class="actions"><button class="small" data-action="sync-gmail">Sync Gmail Now</button></div>
+            </div>
+            <div class="card">
+              <div class="badges"><span class="pill ${i.supabase?.configured ? "ok" : "muted"}">${i.supabase?.configured ? "Connected" : "Local JSON"}</span></div>
+              <h3>Supabase Cloud Sync</h3>
+              <p class="muted" style="font-size:13px">Multi-tenant Postgres schema with RLS ready in <span class="mono">supabase/schema.sql</span>.</p>
+              <div class="actions"><button class="small" data-action="sync-supabase">Sync to Supabase</button></div>
+            </div>
+            <div class="card">
+              <div class="badges"><span class="pill ok">Ready</span></div>
+              <h3>Accounting CSV Export</h3>
+              <p class="muted" style="font-size:13px">Import clean invoices or flagged disputes straight into QuickBooks, Xero, Zoho, or Sheets.</p>
+              <div class="actions">
+                <a class="btn small" href="/api/export/csv?kind=findings">Findings CSV</a>
+                <a class="btn small" href="/api/export/csv?kind=invoices">Invoices CSV</a>
+              </div>
+            </div>
+          </div>
+          ${webhookPreviewText ? `<div class="card"><h3 style="margin-top:0">Alert Digest Preview</h3><pre class="detail-box mono" style="white-space:pre-wrap">${esc(webhookPreviewText)}</pre></div>` : ""}
+        `;
+      }
+
+      function renderTraceHtml() {
+        const trace = state.audit?.toolTrace || [];
+        if (!trace.length) return `<div class="empty">No tool trace yet. Click <strong>Run Audit</strong>.</div>`;
+        return `
+          <div class="card">
+            <h3 style="margin-top:0">Agent Tool Execution Trace (${trace.length} calls)</h3>
+            <p class="muted" style="font-size:12.5px;margin-top:0">${esc(state.audit.summaryNote)}</p>
+            <table>
+              <thead><tr><th>#</th><th>Tool</th><th>Result Preview</th></tr></thead>
+              <tbody>${trace.map((t) => `<tr><td class="mono muted">${esc(t.step)}</td><td class="mono" style="color:#a5b4fc;white-space:nowrap">${esc(t.toolName)}</td><td class="mono muted" style="word-break:break-word">${esc(t.resultPreview)}</td></tr>`).join("")}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderMain(animate = true) {
+        const main = document.getElementById("tabContent");
+        const html = activeTab === "findings" ? renderFindingsHtml()
+          : activeTab === "analytics" ? renderAnalyticsHtml()
+          : activeTab === "drafts" ? renderDraftsHtml()
+          : activeTab === "inbox" ? renderInboxHtml()
+          : activeTab === "integrations" ? renderIntegrationsHtml()
+          : renderTraceHtml();
+        main.innerHTML = animate ? `<div class="panel">${html}</div>` : html;
+        if (activeTab === "inbox") wireUploadHandlers();
+        if (activeTab === "findings") {
+          const search = document.getElementById("findingSearch");
+          if (search) {
+            search.addEventListener("input", (e) => {
+              findingQuery = e.target.value;
+              const temp = document.createElement("div");
+              temp.innerHTML = renderFindingsHtml();
+              const updated = temp.querySelector("#findingCardsList");
+              const cur = document.getElementById("findingCardsList");
+              if (updated && cur) cur.innerHTML = updated.innerHTML;
+            });
+          }
+        }
+      }
+
+      function renderAll(animate = false) {
+        if (!state) return;
+        renderHeaderAndBanners();
+        renderKpis();
+        renderTabs();
+        renderMain(animate);
+        if (openDraftId) renderDrawerContent(openDraftId);
+      }
+
+      function syncBackdrop() {
+        document.getElementById("backdrop").classList.toggle("open", Boolean(openDraftId || previewFile));
+      }
+
+      function openDrawer(draftId) {
+        previewFile = null;
+        document.getElementById("previewModal").classList.remove("open");
+        openDraftId = draftId;
+        renderDrawerContent(draftId);
+        document.getElementById("draftDrawer").classList.add("open");
+        syncBackdrop();
+      }
+
+      async function openPreview(filename) {
+        openDraftId = null;
+        document.getElementById("draftDrawer").classList.remove("open");
+        previewFile = filename;
+        document.getElementById("previewTitle").textContent = filename;
+        const lower = filename.toLowerCase();
+        const rawUrl = "/api/documents/" + encodeURIComponent(filename) + "/raw";
+        const pane = document.getElementById("previewPane");
+        const badge = document.getElementById("previewTypeBadge");
+
+        if (lower.endsWith(".pdf")) {
+          badge.innerHTML = `<span class="pill medium">PDF</span>`;
+          pane.innerHTML = `<iframe src="${esc(rawUrl)}" title="${esc(filename)}"></iframe>`;
+        } else if (/\.(png|jpe?g|webp)$/i.test(lower)) {
+          badge.innerHTML = `<span class="pill medium">Image</span>`;
+          pane.innerHTML = `<img src="${esc(rawUrl)}" alt="${esc(filename)}" />`;
+        } else {
+          badge.innerHTML = `<span class="pill ok">Text</span>`;
+          pane.innerHTML = `<pre>Loading document...</pre>`;
+          try {
+            const text = await (await fetch(rawUrl)).text();
+            pane.innerHTML = `<pre>${esc(text)}</pre>`;
+          } catch (err) {
+            pane.innerHTML = `<pre>Failed to load preview: ${esc(err.message)}</pre>`;
+          }
+        }
+
+        const extracted = (state?.audit?.extractedDocuments || []).find((d) => d.sourceFile === filename);
+        const relFindings = (state?.audit?.findings || []).filter((f) => f.sourceFile === filename);
+        document.getElementById("previewMeta").innerHTML = `
+          <h3 style="margin-top:0">Extracted Fields</h3>
+          ${extracted ? `<pre class="detail-box mono" style="white-space:pre-wrap;font-size:11.5px;max-height:240px;overflow:auto">${esc(JSON.stringify(extracted, null, 2))}</pre>` : `<div class="muted" style="font-size:13px">Not extracted yet. Run an audit (use Gemini Multimodal mode for PDF/images).</div>`}
+          <h3 style="margin-top:16px">Flagged Issues (${relFindings.length})</h3>
+          ${relFindings.length ? relFindings.map((f) => `<div class="detail-box"><span class="pill ${esc(f.severity)}">${esc(f.severity)}</span><div style="font-weight:600;margin-top:6px">${esc(f.title)}</div><div class="muted" style="font-size:12px;margin-top:2px">${esc(f.summary)}</div></div>`).join("") : `<div class="muted" style="font-size:13px">No issues flagged for this file.</div>`}
+        `;
+
+        document.getElementById("previewModal").classList.add("open");
+        syncBackdrop();
+      }
+
+      function closeOverlays() {
+        openDraftId = null;
+        previewFile = null;
+        document.getElementById("draftDrawer").classList.remove("open");
+        document.getElementById("previewModal").classList.remove("open");
+        syncBackdrop();
+      }
+
+      function renderDrawerContent(draftId) {
+        const draft = (state?.audit?.emailDrafts || []).find((d) => d.id === draftId);
+        if (!draft) return closeOverlays();
+        const cur = getDraftState(draft);
+        const mailto = state.mailtoLinks?.[draftId] || "#";
+
+        document.getElementById("drawerBadge").innerHTML =
+          `<span class="pill ${cur.status === "approved" ? "ok" : cur.status === "dismissed" ? "muted" : "medium"}">${cur.status === "approved" ? "✓ Approved (Manual Send)" : cur.status === "dismissed" ? "Dismissed" : "Pending Approval"}</span>`;
+        document.getElementById("drawerTitle").textContent = `${draft.vendor} — ${draft.documentNumber}`;
+        document.getElementById("drawerMeta").innerHTML = `<span>${esc(draft.id)}</span><span>Findings: ${esc(draft.relatedFindingIds.join(", "))}</span>`;
+        document.getElementById("drawerBody").innerHTML = `
+          <div class="draft-field"><label>To</label><input type="text" id="drawerTo" value="${esc(cur.to)}" /></div>
+          <div class="draft-field"><label>Subject</label><input type="text" id="drawerSubject" value="${esc(cur.subject)}" /></div>
+          <div class="draft-field"><label>Message Body</label><textarea id="drawerText">${esc(cur.body)}</textarea></div>
+          <div class="detail-box muted" style="font-size:12px">Edits sync to <span class="mono">output/drafts/</span>. Use <strong>Open in Mail</strong> to launch your email client safely.</div>
+        `;
+        document.getElementById("drawerFooter").innerHTML = `
+          <button class="approve small" data-drawer-save="approved">Approve Draft</button>
+          <button class="small" data-drawer-save="${esc(cur.status)}">Save Edit</button>
+          <button class="dismiss small" data-drawer-save="dismissed">Dismiss</button>
+          <span style="flex:1"></span>
+          <a class="btn small" href="${esc(mailto)}">Open in Mail →</a>
+          <button class="small" data-drawer-copy="1">Copy</button>
+        `;
+      }
+
+      async function uploadFiles(fileList) {
+        for (const file of fileList) {
+          const contentBase64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => { const r = String(reader.result || ""); resolve(r.includes(",") ? r.split(",")[1] : r); };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          try {
+            const resp = await api("/api/upload", { method: "POST", body: JSON.stringify({ filename: file.name, contentBase64 }) });
+            state = resp.state;
+            showToast(`Uploaded ${resp.filename}`);
+          } catch (err) {
+            showToast(`${file.name}: ${err.message}`, "err");
+          }
+        }
+        renderAll(false);
+      }
+
+      function wireUploadHandlers() {
+        const dz = document.getElementById("dropzone");
+        const input = document.getElementById("fileInput");
+        if (!dz || !input) return;
+        dz.onclick = () => input.click();
+        input.onchange = (e) => { if (e.target.files?.length) uploadFiles(e.target.files); };
+        dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("dragover"); };
+        dz.ondragleave = () => dz.classList.remove("dragover");
+        dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("dragover"); if (e.dataTransfer?.files?.length) uploadFiles(e.dataTransfer.files); };
+      }
+
+      document.addEventListener("click", async (e) => {
+        const tabBtn = e.target.closest("[data-tab]");
+        if (tabBtn) { activeTab = tabBtn.dataset.tab; renderTabs(); renderMain(true); return; }
+
+        const filterBtn = e.target.closest("[data-filter]");
+        if (filterBtn) { findingFilter = filterBtn.dataset.filter; renderMain(false); return; }
+
+        const revBtn = e.target.closest("[data-review-finding]");
+        if (revBtn) {
+          try {
+            const res = await api("/api/reviews/finding", { method: "POST", body: JSON.stringify({ findingId: revBtn.dataset.reviewFinding, status: revBtn.dataset.status }) });
+            state.reviews = res.reviews;
+            state.analytics = res.analytics;
+            renderKpis(); renderTabs(); renderMain(false);
+            showToast(`Finding marked ${revBtn.dataset.status}.`);
+          } catch (err) { showToast(err.message, "err"); }
+          return;
+        }
+
+        const igBtn = e.target.closest("[data-ignore-vendor]");
+        if (igBtn) {
+          try {
+            const resp = await api("/api/rules", { method: "POST", body: JSON.stringify({ vendor: igBtn.dataset.ignoreVendor, ignorePriceIncreaseUnderPct: 15, note: "Added from dismissed finding" }) });
+            state = resp.state;
+            renderAll(false);
+            showToast(`Added rule: ignore price hikes <15% for ${igBtn.dataset.ignoreVendor}.`);
+          } catch (err) { showToast(err.message, "err"); }
+          return;
+        }
+
+        const prevBtn = e.target.closest("[data-preview-file]");
+        if (prevBtn) { await openPreview(prevBtn.dataset.previewFile); return; }
+
+        const draftBtn = e.target.closest("[data-open-draft]");
+        if (draftBtn) { openDrawer(draftBtn.dataset.openDraft); return; }
+
+        const copyBtn = e.target.closest("[data-copy-draft]");
+        if (copyBtn) {
+          const d = (state?.audit?.emailDrafts || []).find((x) => x.id === copyBtn.dataset.copyDraft);
+          if (d) {
+            const cur = getDraftState(d);
+            await navigator.clipboard.writeText(`To: ${cur.to}\nSubject: ${cur.subject}\n\n${cur.body}`);
+            showToast("Email copied to clipboard.");
+          }
+          return;
+        }
+
+        const drawerSave = e.target.closest("[data-drawer-save]");
+        if (drawerSave && openDraftId) {
+          try {
+            const res = await api("/api/reviews/draft", {
+              method: "POST",
+              body: JSON.stringify({
+                draftId: openDraftId,
+                status: drawerSave.dataset.drawerSave,
+                to: document.getElementById("drawerTo").value,
+                subject: document.getElementById("drawerSubject").value,
+                body: document.getElementById("drawerText").value,
+              }),
+            });
+            state.reviews = res.reviews;
+            state.mailtoLinks = res.mailtoLinks;
+            renderAll(false);
+            showToast("Draft saved.");
+          } catch (err) { showToast(err.message, "err"); }
+          return;
+        }
+
+        const drawerCopy = e.target.closest("[data-drawer-copy]");
+        if (drawerCopy && openDraftId) {
+          await navigator.clipboard.writeText(`To: ${document.getElementById("drawerTo").value}\nSubject: ${document.getElementById("drawerSubject").value}\n\n${document.getElementById("drawerText").value}`);
+          drawerCopy.textContent = "✓ Copied";
+          setTimeout(() => { drawerCopy.textContent = "Copy"; }, 1400);
+          showToast("Email copied.");
+          return;
+        }
+
+        const delDoc = e.target.closest("[data-delete-doc]");
+        if (delDoc) {
+          try { const resp = await api("/api/documents/" + encodeURIComponent(delDoc.dataset.deleteDoc), { method: "DELETE" }); state = resp.state; renderAll(false); showToast("File removed."); }
+          catch (err) { showToast(err.message, "err"); }
+          return;
+        }
+
+        const delRule = e.target.closest("[data-delete-rule]");
+        if (delRule) {
+          try { const resp = await api("/api/rules/" + encodeURIComponent(delRule.dataset.deleteRule), { method: "DELETE" }); state = resp.state; renderAll(false); showToast("Rule removed."); }
+          catch (err) { showToast(err.message, "err"); }
+          return;
+        }
+
+        const actBtn = e.target.closest("[data-action]");
+        if (!actBtn) return;
+        const act = actBtn.dataset.action;
+        if (act === "dismiss-key-banner") { keyBannerDismissed = true; renderHeaderAndBanners(); }
+        else if (act === "toggle-contract-form") { contractFormOpen = !contractFormOpen; document.getElementById("contractFormWrap")?.classList.toggle("open", contractFormOpen); actBtn.textContent = contractFormOpen ? "Hide Form" : "+ Add Contract"; }
+        else if (act === "toggle-rule-form") { ruleFormOpen = !ruleFormOpen; document.getElementById("ruleFormWrap")?.classList.toggle("open", ruleFormOpen); actBtn.textContent = ruleFormOpen ? "Hide Form" : "+ Add Rule"; }
+        else if (act === "save-contract") {
+          try {
+            const resp = await api("/api/contracts", {
+              method: "POST",
+              body: JSON.stringify({
+                vendor: document.getElementById("cVendor").value,
+                vendorEmail: document.getElementById("cEmail").value,
+                category: document.getElementById("cCategory").value,
+                currency: document.getElementById("cCurrency").value,
+                agreedMonthlyAmount: document.getElementById("cMonthly").value,
+                agreedAnnualAmount: document.getElementById("cAnnual").value,
+                agreedHourlyRate: document.getElementById("cHourly").value,
+                expectedTaxRatePct: document.getElementById("cTaxRate").value,
+                renewalDate: document.getElementById("cRenewal").value,
+                noticeDays: document.getElementById("cNotice").value,
+                requiresPo: document.getElementById("cPo").checked,
+                requiresTaxId: document.getElementById("cTaxId").checked,
+                autoRenew: document.getElementById("cAutoRenew").checked,
+              }),
+            });
+            state = resp.state; contractFormOpen = false; renderAll(false); showToast("Contract saved.");
+          } catch (err) { showToast(err.message, "err"); }
+        } else if (act === "save-rule") {
+          try {
+            const resp = await api("/api/rules", {
+              method: "POST",
+              body: JSON.stringify({
+                vendor: document.getElementById("rVendor").value,
+                ignorePriceIncreaseUnderPct: document.getElementById("rPct").value,
+                ignoreMissingPo: document.getElementById("rIgnorePo").checked,
+                ignoreTaxChecks: document.getElementById("rIgnoreTax").checked,
+                note: document.getElementById("rNote").value,
+              }),
+            });
+            state = resp.state; ruleFormOpen = false; renderAll(false); showToast("Custom rule saved.");
+          } catch (err) { showToast(err.message, "err"); }
+        } else if (act === "test-webhook") {
+          try {
+            const res = await api("/api/notify/test", { method: "POST" });
+            webhookPreviewText = res.messageText;
+            renderMain(false);
+            showToast(res.sent ? `Alert sent to ${res.provider}!` : "Webhook preview generated (set WEBHOOK_URL to send live).");
+          } catch (err) { showToast(err.message, "err"); }
+        } else if (act === "sync-gmail") {
+          try {
+            const res = await api("/api/gmail/sync", { method: "POST" });
+            state = res.state;
+            renderAll(false);
+            showToast(res.message);
+          } catch (err) { showToast(err.message, "err"); }
+        } else if (act === "sync-supabase") {
+          try {
+            const res = await api("/api/supabase/sync", { method: "POST" });
+            showToast(res.message, res.synced ? "ok" : "err");
+          } catch (err) { showToast(err.message, "err"); }
+        }
+      });
+
+      document.getElementById("backdrop").addEventListener("click", closeOverlays);
+      document.getElementById("drawerCloseBtn").addEventListener("click", closeOverlays);
+      document.getElementById("previewCloseBtn").addEventListener("click", closeOverlays);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeOverlays(); });
+
+      document.getElementById("runBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("runBtn");
+        btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Auditing...`;
+        try {
+          const resp = await api("/api/run", {
+            method: "POST",
+            body: JSON.stringify({
+              mode: document.getElementById("modeSelect").value,
+              asOfDate: document.getElementById("asOfInput").value,
+              dryRun: document.getElementById("dryRunCheck").checked,
+            }),
+          });
+          state = resp.state; renderAll(true);
+          showToast(`Audit complete — ${state.audit.findings.length} finding(s).`);
+        } catch (err) { showToast(err.message, "err"); }
+        finally { btn.disabled = false; btn.textContent = "Run Audit"; }
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", async () => {
+        try {
+          const resp = await api("/api/history/reset", { method: "POST" });
+          state = resp.state; findingFilter = "all"; findingQuery = ""; closeOverlays(); renderAll(true);
+          showToast("Reset to seed data & cleared reviews.");
+        } catch (err) { showToast(err.message, "err"); }
+      });
+
+      loadState().catch((err) => showToast(err.message, "err"));
+    </script>
+  </body>
+</html>

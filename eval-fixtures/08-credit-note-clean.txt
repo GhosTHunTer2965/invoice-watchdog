@@ -1,0 +1,9 @@
+Type: credit_note
+Vendor: Figma
+Vendor Email: billing@figma.example
+Document Number: FIG-CR-2026-09
+Currency: USD
+Amount: -45.00
+Issue Date: 2026-12-14
+Line Items:
+- Prorated seat removal refund | qty=1 | unit=seat | unitPrice=-45.00 | total=-45.00

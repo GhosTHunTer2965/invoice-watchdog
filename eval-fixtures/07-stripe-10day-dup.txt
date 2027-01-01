@@ -1,0 +1,10 @@
+Type: invoice
+Vendor: Stripe Atlas
+Vendor Email: billing@stripe.example
+Document Number: STR-2026-1208
+Currency: USD
+Amount: 99.00
+Issue Date: 2026-12-15
+Due Date: 2026-12-30
+Line Items:
+- Monthly compliance fee (no billingPeriod, issued 5 days after STR-2026-1201) | qty=1 | unit=month | unitPrice=99.00 | total=99.00

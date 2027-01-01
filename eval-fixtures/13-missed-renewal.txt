@@ -1,0 +1,12 @@
+Type: contract
+Vendor: HubSpot
+Vendor Email: renewals@hubspot.example
+Document Number: HUB-2026-ANN
+Currency: USD
+Amount: 2400.00
+Issue Date: 2026-01-05
+Auto Renew: true
+Renewal Date: 2027-01-05
+Notice Days: 30
+Line Items:
+- Marketing Starter Annual (cancel window already passed) | qty=1 | unit=year | unitPrice=2400.00 | total=2400.00

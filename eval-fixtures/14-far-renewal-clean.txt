@@ -1,0 +1,12 @@
+Type: contract
+Vendor: Datadog
+Vendor Email: renewals@datadog.example
+Document Number: DD-2026-ANN
+Currency: USD
+Amount: 1200.00
+Issue Date: 2026-06-01
+Auto Renew: true
+Renewal Date: 2027-06-01
+Notice Days: 30
+Line Items:
+- APM Pro Annual (far in future, should not alert yet) | qty=1 | unit=year | unitPrice=1200.00 | total=1200.00

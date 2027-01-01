@@ -1,0 +1,135 @@
+{
+  "agencyName": "Northstar Digital Studio",
+  "contracts": [
+    {
+      "vendor": "Figma",
+      "vendorEmail": "billing@figma.example",
+      "category": "saas",
+      "agreedMonthlyAmount": 180,
+      "requiresPo": false,
+      "autoRenew": true,
+      "noticeDays": 15,
+      "currency": "USD",
+      "notes": "4 Professional Editor seats at $45/seat/month."
+    },
+    {
+      "vendor": "Vercel",
+      "vendorEmail": "invoices@vercel.example",
+      "category": "cloud",
+      "agreedMonthlyAmount": 140,
+      "requiresPo": false,
+      "autoRenew": true,
+      "currency": "USD",
+      "notes": "Pro team plan billed monthly."
+    },
+    {
+      "vendor": "Slack",
+      "vendorEmail": "renewals@slack.example",
+      "category": "saas",
+      "agreedAnnualAmount": 1800,
+      "requiresPo": false,
+      "autoRenew": true,
+      "noticeDays": 30,
+      "renewalDate": "2027-01-25",
+      "currency": "USD",
+      "notes": "Annual Pro subscription; requires 30-day written non-renewal notice."
+    },
+    {
+      "vendor": "Maya Lin Design",
+      "vendorEmail": "maya@mayalindesign.example",
+      "category": "contractor",
+      "agreedHourlyRate": 80,
+      "requiresPo": true,
+      "autoRenew": false,
+      "currency": "USD",
+      "notes": "SOW #2026-04: $80/hr cap; PO number required on all invoices."
+    },
+    {
+      "vendor": "Linear",
+      "vendorEmail": "billing@linear.example",
+      "category": "saas",
+      "agreedMonthlyAmount": 96,
+      "requiresPo": false,
+      "autoRenew": true,
+      "currency": "USD",
+      "notes": "12 seats at $8/seat/month."
+    }
+  ],
+  "invoices": [
+    {
+      "documentNumber": "FIG-2026-1011",
+      "vendor": "Figma",
+      "amount": 180,
+      "currency": "USD",
+      "issueDate": "2026-10-01",
+      "billingPeriod": "2026-10"
+    },
+    {
+      "documentNumber": "FIG-2026-1102",
+      "vendor": "Figma",
+      "amount": 180,
+      "currency": "USD",
+      "issueDate": "2026-11-01",
+      "billingPeriod": "2026-11"
+    },
+    {
+      "documentNumber": "VCL-2026-1105",
+      "vendor": "Vercel",
+      "amount": 140,
+      "currency": "USD",
+      "issueDate": "2026-11-05",
+      "billingPeriod": "2026-11"
+    },
+    {
+      "documentNumber": "VCL-2026-1190",
+      "vendor": "Vercel",
+      "amount": 140,
+      "currency": "USD",
+      "issueDate": "2026-12-05",
+      "billingPeriod": "2026-12"
+    },
+    {
+      "documentNumber": "MLD-2026-09",
+      "vendor": "Maya Lin Design",
+      "amount": 2400,
+      "currency": "USD",
+      "issueDate": "2026-10-28",
+      "billingPeriod": "2026-10",
+      "hourlyRate": 80
+    },
+    {
+      "documentNumber": "MLD-2026-10",
+      "vendor": "Maya Lin Design",
+      "amount": 2240,
+      "currency": "USD",
+      "issueDate": "2026-11-28",
+      "billingPeriod": "2026-11",
+      "hourlyRate": 80
+    },
+    {
+      "documentNumber": "LIN-2026-111",
+      "vendor": "Linear",
+      "amount": 96,
+      "currency": "USD",
+      "issueDate": "2026-11-10",
+      "billingPeriod": "2026-11"
+    },
+    {
+      "documentNumber": "AWS-2026-10",
+      "vendor": "Amazon Web Services",
+      "amount": 325.4,
+      "currency": "USD",
+      "issueDate": "2026-10-31",
+      "billingPeriod": "2026-10"
+    },
+    {
+      "documentNumber": "AWS-2026-11",
+      "vendor": "Amazon Web Services",
+      "amount": 334.8,
+      "currency": "USD",
+      "issueDate": "2026-11-30",
+      "billingPeriod": "2026-11"
+    }
+  ],
+  "rules": []
+}

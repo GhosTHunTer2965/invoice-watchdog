@@ -1,0 +1,13 @@
+Type: invoice
+Vendor: Figma
+Vendor Email: billing@figma.example
+Document Number: FIG-2026-1204
+Currency: USD
+Amount: 243.00
+Issue Date: 2026-12-01
+Due Date: 2026-12-31
+Billing Period: 2026-12
+Line Items:
+- Professional Editor Seat (updated tier) | qty=4 | unit=seat | unitPrice=54.00 | total=216.00
+- Dev Mode Add-on | qty=1 | unit=seat | unitPrice=27.00 | total=27.00
+Notes: Auto-upgraded Dev Mode add-on enabled during November trial.

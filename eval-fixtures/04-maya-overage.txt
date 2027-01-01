@@ -1,0 +1,12 @@
+Type: invoice
+Vendor: Maya Lin Design
+Vendor Email: maya@mayalindesign.example
+Document Number: MLD-2026-11
+Currency: USD
+Amount: 2375.00
+Issue Date: 2026-12-12
+Due Date: 2026-12-27
+Billing Period: 2026-12
+Hourly Rate: 95.00
+Line Items:
+- Brand & Landing Page Design Sprint | qty=25 | unit=hour | unitPrice=95.00 | total=2375.00

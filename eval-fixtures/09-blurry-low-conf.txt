@@ -1,0 +1,11 @@
+Type: invoice
+Vendor: Notion
+Vendor Email: billing@notion.example
+Document Number: NOT-2026-88
+Currency: USD
+Amount: 120.00
+Issue Date: 2026-12-12
+Due Date: 2027-01-12
+Confidence: 0.62
+Line Items:
+- Team Plan | qty=10 | unit=seat | unitPrice=12.00 | total=120.00

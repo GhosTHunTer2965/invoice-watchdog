@@ -1,0 +1,13 @@
+Type: contract
+Vendor: Slack
+Vendor Email: renewals@slack.example
+Document Number: SLK-ORDER-2026-A
+Currency: USD
+Amount: 1800.00
+Issue Date: 2026-01-25
+Auto Renew: true
+Renewal Date: 2027-01-25
+Notice Days: 30
+Line Items:
+- Slack Pro Annual Subscription (15 seats) | qty=15 | unit=seat | unitPrice=120.00 | total=1800.00
+Notes: Subscription renews automatically for 12 months unless written cancellation notice is received at least 30 days prior to Renewal Date.

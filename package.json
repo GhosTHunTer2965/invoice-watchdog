@@ -1,0 +1,21 @@
+{
+  "name": "invoice-watchdog",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "AI agent that audits agency invoices and vendor contracts for billing leaks, duplicate charges, rate overages, tax mismatches, and auto-renewal deadlines.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node src/cli.ts",
+    "mock": "node src/cli.ts --mode mock",
+    "gemini": "node src/cli.ts --mode gemini",
+    "dry-run": "node src/cli.ts --mode mock --dry-run",
+    "dashboard": "node src/server.ts",
+    "eval": "node src/eval.ts",
+    "gmail-sync": "node -e \"import('./src/integrations/gmail.ts').then(m => m.syncGmailAttachments('sample-docs')).then(r => console.log(r))\"",
+    "notify": "node -e \"import('node:fs').then(async fs => { const { sendWebhookAlert } = await import('./src/integrations/notify.ts'); const audit = JSON.parse(fs.readFileSync('output/audit-result.json','utf8')); console.log(await sendWebhookAlert(audit, process.env.AGENCY_NAME || 'Northstar Digital Studio')); })\"",
+    "reset-history": "node -e \"import('node:fs').then(fs => fs.copyFileSync('data/seed-history.json', 'data/history.json'))\""
+  }
+}

@@ -1,0 +1,14 @@
+Type: invoice
+Vendor: Zoho India
+Vendor Email: billing@zoho.example
+Document Number: ZOH-2026-403
+Currency: INR
+Tax ID: 29AAACZ1234F1Z5
+Subtotal: 10000.00
+Tax Amount: 1800.00
+Amount: 11800.00
+Issue Date: 2026-12-15
+Due Date: 2027-01-15
+Billing Period: 2026-12
+Line Items:
+- Zoho One Subscription (valid GSTIN + 18% GST) | qty=1 | unit=month | unitPrice=10000.00 | total=10000.00

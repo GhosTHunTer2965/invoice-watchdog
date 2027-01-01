@@ -1,0 +1,11 @@
+Type: invoice
+Vendor: Amazon Web Services
+Vendor Email: billing@aws.example
+Document Number: AWS-2026-12B
+Currency: USD
+Amount: 478.50
+Issue Date: 2026-12-19
+Due Date: 2027-01-18
+Billing Period: 2026-12
+Line Items:
+- GPU Cluster Spike (+45% exceeds custom 20% tolerance rule) | qty=1 | unit=month | unitPrice=478.50 | total=478.50

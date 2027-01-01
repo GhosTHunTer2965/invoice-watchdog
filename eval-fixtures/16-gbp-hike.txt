@@ -1,0 +1,11 @@
+Type: invoice
+Vendor: CloudScale UK
+Vendor Email: billing@cloudscale.example
+Document Number: CSUK-2026-12
+Currency: GBP
+Amount: 260.00
+Issue Date: 2026-12-16
+Due Date: 2027-01-16
+Billing Period: 2026-12
+Line Items:
+- Managed Node Cluster (+30% vs £200 contract) | qty=1 | unit=month | unitPrice=260.00 | total=260.00

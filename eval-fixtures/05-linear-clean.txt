@@ -1,0 +1,11 @@
+Type: invoice
+Vendor: Linear
+Vendor Email: billing@linear.example
+Document Number: LIN-2026-122
+Currency: USD
+Amount: 96.00
+Issue Date: 2026-12-10
+Due Date: 2027-01-09
+Billing Period: 2026-12
+Line Items:
+- Standard Workspace | qty=12 | unit=seat | unitPrice=8.00 | total=96.00

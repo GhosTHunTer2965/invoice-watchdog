@@ -1,0 +1,13 @@
+Type: invoice
+Vendor: Zoho India
+Vendor Email: billing@zoho.example
+Document Number: ZOH-2026-401
+Currency: INR
+Subtotal: 10000.00
+Tax Amount: 1800.00
+Amount: 11800.00
+Issue Date: 2026-12-11
+Due Date: 2027-01-10
+Billing Period: 2026-12
+Line Items:
+- Zoho One Subscription | qty=1 | unit=month | unitPrice=10000.00 | total=10000.00

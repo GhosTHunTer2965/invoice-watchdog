@@ -1,0 +1,12 @@
+Type: invoice
+Vendor: Vercel
+Vendor Email: invoices@vercel.example
+Document Number: VCL-2026-1198
+Currency: USD
+Amount: 140.00
+Issue Date: 2026-12-08
+Due Date: 2026-12-28
+Billing Period: 2026-12
+Line Items:
+- Pro Team Plan (December 2026) | qty=1 | unit=month | unitPrice=140.00 | total=140.00
+Notes: Automated card retry receipt for Pro Team Plan.
