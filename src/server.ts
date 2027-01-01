@@ -56,13 +56,37 @@ function loadDotEnv(envPath: string): void {
 const ROOT_DIR = process.cwd();
 loadDotEnv(resolve(ROOT_DIR, ".env"));
 
-const DOCS_DIR = resolve(ROOT_DIR, process.env.WATCHDOG_DOCS_DIR || "sample-docs");
-const HISTORY_PATH = resolve(ROOT_DIR, process.env.WATCHDOG_HISTORY_PATH || "data/history.json");
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const TMP_ROOT = "/tmp/invoice-watchdog";
+const BUNDLED_DOCS_DIR = resolve(ROOT_DIR, "sample-docs");
 const SEED_HISTORY_PATH = resolve(ROOT_DIR, "data/seed-history.json");
-const OUT_DIR = resolve(ROOT_DIR, "output");
+
+const DOCS_DIR = IS_VERCEL
+  ? join(TMP_ROOT, "docs")
+  : resolve(ROOT_DIR, process.env.WATCHDOG_DOCS_DIR || "sample-docs");
+const HISTORY_PATH = IS_VERCEL
+  ? join(TMP_ROOT, "history.json")
+  : resolve(ROOT_DIR, process.env.WATCHDOG_HISTORY_PATH || "data/history.json");
+const OUT_DIR = IS_VERCEL ? join(TMP_ROOT, "output") : resolve(ROOT_DIR, "output");
 const RESULT_PATH = join(OUT_DIR, "audit-result.json");
 const REVIEWS_PATH = join(OUT_DIR, "approvals.json");
 const DASHBOARD_HTML_PATH = resolve(ROOT_DIR, "src/dashboard.html");
+
+function ensureRuntimeDirs(): void {
+  if (!IS_VERCEL) return;
+  mkdirSync(DOCS_DIR, { recursive: true });
+  mkdirSync(OUT_DIR, { recursive: true });
+  if (!existsSync(HISTORY_PATH) && existsSync(SEED_HISTORY_PATH)) {
+    copyFileSync(SEED_HISTORY_PATH, HISTORY_PATH);
+  }
+  if (readdirSync(DOCS_DIR).length === 0 && existsSync(BUNDLED_DOCS_DIR)) {
+    for (const file of readdirSync(BUNDLED_DOCS_DIR)) {
+      if (isSupportedDocument(file)) {
+        copyFileSync(join(BUNDLED_DOCS_DIR, file), join(DOCS_DIR, file));
+      }
+    }
+  }
+}
 const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
 
@@ -328,7 +352,8 @@ function sanitizeUploadFilename(raw: string): string {
   return base || `upload-${Date.now()}.txt`;
 }
 
-const server = createServer(async (req, res) => {
+export async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  ensureRuntimeDirs();
   const method = req.method ?? "GET";
   const urlObj = new URL(req.url ?? "/", `http://${HOST}:${PORT}`);
   const pathname = urlObj.pathname;
@@ -746,19 +771,25 @@ const server = createServer(async (req, res) => {
     console.error("Server error:", err);
     sendJson(res, 500, { error: err instanceof Error ? err.message : "Internal server error" });
   }
-});
+}
 
-server.listen(PORT, HOST, () => {
-  console.log("");
-  console.log("================================================");
-  console.log("  INVOICE WATCHDOG — APPROVAL DASHBOARD (v2)");
-  console.log("================================================");
-  console.log(`URL:          http://${HOST}:${PORT}`);
-  console.log(`Auth gate:    ${AUTH_ENABLED ? `enabled (user: ${DASHBOARD_USER})` : "disabled (local mode — set DASHBOARD_PASSWORD to enable)"}`);
-  console.log(`Docs folder:  ${DOCS_DIR}`);
-  console.log(`Gemini key:   ${process.env.GEMINI_API_KEY ? "configured" : "not set (mock mode)"}`);
-  console.log(`Webhook:      ${process.env.WEBHOOK_URL ? "configured" : "preview mode"}`);
-  console.log(`Gmail API:    ${process.env.GMAIL_ACCESS_TOKEN ? "configured" : "not set"}`);
-  console.log(`Supabase:     ${getSupabaseStatus().configured ? "configured" : "local JSON mode"}`);
-  console.log("");
-});
+if (!IS_VERCEL && process.argv[1]?.endsWith("server.ts")) {
+  const server = createServer((req, res) => {
+    void handleRequest(req, res);
+  });
+
+  server.listen(PORT, HOST, () => {
+    console.log("");
+    console.log("================================================");
+    console.log("  INVOICE WATCHDOG — APPROVAL DASHBOARD (v2)");
+    console.log("================================================");
+    console.log(`URL:          http://${HOST}:${PORT}`);
+    console.log(`Auth gate:    ${AUTH_ENABLED ? `enabled (user: ${DASHBOARD_USER})` : "disabled (local mode — set DASHBOARD_PASSWORD to enable)"}`);
+    console.log(`Docs folder:  ${DOCS_DIR}`);
+    console.log(`Gemini key:   ${process.env.GEMINI_API_KEY ? "configured" : "not set (mock mode)"}`);
+    console.log(`Webhook:      ${process.env.WEBHOOK_URL ? "configured" : "preview mode"}`);
+    console.log(`Gmail API:    ${process.env.GMAIL_ACCESS_TOKEN ? "configured" : "not set"}`);
+    console.log(`Supabase:     ${getSupabaseStatus().configured ? "configured" : "local JSON mode"}`);
+    console.log("");
+  });
+}
