@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "{sample-docs/**,data/**,src/dashboard.html}",
+      "includeFiles": "{sample-docs,data,src}/**",
       "maxDuration": 60
     }
   },
