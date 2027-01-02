@@ -26,6 +26,7 @@ import {
   upsertVendorRule,
 } from "./memory.ts";
 import { writeOutputs } from "./report.ts";
+import { BUNDLED_SAMPLE_DOCS, BUNDLED_SEED_HISTORY } from "./seedData.ts";
 import { getBinaryMimeType, isSupportedDocument, MAX_BINARY_BYTES } from "./tools.ts";
 import { convertToUsd } from "./types.ts";
 import type {
@@ -78,13 +79,23 @@ function ensureRuntimeDirs(): void {
   if (!IS_VERCEL) return;
   mkdirSync(DOCS_DIR, { recursive: true });
   mkdirSync(OUT_DIR, { recursive: true });
-  if (!existsSync(HISTORY_PATH) && existsSync(SEED_HISTORY_PATH)) {
-    copyFileSync(SEED_HISTORY_PATH, HISTORY_PATH);
+  if (!existsSync(HISTORY_PATH)) {
+    if (existsSync(SEED_HISTORY_PATH)) {
+      copyFileSync(SEED_HISTORY_PATH, HISTORY_PATH);
+    } else {
+      writeFileSync(HISTORY_PATH, JSON.stringify(BUNDLED_SEED_HISTORY, null, 2) + "\n", "utf8");
+    }
   }
-  if (readdirSync(DOCS_DIR).length === 0 && existsSync(BUNDLED_DOCS_DIR)) {
-    for (const file of readdirSync(BUNDLED_DOCS_DIR)) {
-      if (isSupportedDocument(file)) {
-        copyFileSync(join(BUNDLED_DOCS_DIR, file), join(DOCS_DIR, file));
+  if (readdirSync(DOCS_DIR).length === 0) {
+    if (existsSync(BUNDLED_DOCS_DIR)) {
+      for (const file of readdirSync(BUNDLED_DOCS_DIR)) {
+        if (isSupportedDocument(file)) {
+          copyFileSync(join(BUNDLED_DOCS_DIR, file), join(DOCS_DIR, file));
+        }
+      }
+    } else {
+      for (const [file, content] of Object.entries(BUNDLED_SAMPLE_DOCS)) {
+        writeFileSync(join(DOCS_DIR, file), content, "utf8");
       }
     }
   }
@@ -774,6 +785,8 @@ export default async function handleRequest(req: IncomingMessage, res: ServerRes
     if (method === "POST" && pathname === "/api/history/reset") {
       if (existsSync(SEED_HISTORY_PATH)) {
         copyFileSync(SEED_HISTORY_PATH, HISTORY_PATH);
+      } else {
+        writeFileSync(HISTORY_PATH, JSON.stringify(BUNDLED_SEED_HISTORY, null, 2) + "\n", "utf8");
       }
       saveReviews({ findings: {}, drafts: {} });
       sendJson(res, 200, { ok: true, state: buildState() });
